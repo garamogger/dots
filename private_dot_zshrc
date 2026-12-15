@@ -1,0 +1,134 @@
+# --- Colors (wal) ---
+(cat ~/.cache/wal/sequences &)
+cat ~/.cache/wal/sequences
+source ~/.cache/wal/colors-tty.sh
+
+autoload -U colors && colors
+PS1="%B%{$fg[red]%}[%{$fg[yellow]%}%n%{$fg[green]%}@%{$fg[blue]%}%M %{$fg[magenta]%}%~%{$fg[red]%}]%{$reset_color%}$%b "
+
+# --- PATH (order matters!) ---
+# Rust
+export PATH="$HOME/.cargo/bin:$PATH"
+
+# Homebrew (should come early)
+eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+
+# User bins
+export PATH="$HOME/Scripts:$PATH"
+export PATH="$HOME/.local/bin:$PATH"
+export PATH="$HOME/.config/emacs/bin:$PATH"
+
+# pnpm
+export PNPM_HOME="$HOME/.local/share/pnpm"
+case ":$PATH:" in
+  *":$PNPM_HOME:"*) ;;
+  *) export PATH="$PNPM_HOME:$PATH" ;;
+esac
+
+# --- Environment ---
+export BROWSER="librewolf"
+export TERMINAL="kitty"
+export EDITOR="nvim"
+export MANPAGER='nvim +Man!'
+
+# --- History ---
+HISTSIZE=10000
+SAVEHIST=10000
+HISTFILE=$HOME/.config/zsh/.zsh_history
+
+# --- Completion ---
+autoload -U compinit
+zstyle ':completion:*' menu select
+zmodload zsh/complist
+compinit
+_comp_options+=(globdots)
+
+# --- Keybinds / vi mode ---
+bindkey -v
+export KEYTIMEOUT=1
+
+bindkey -M menuselect 'h' vi-backward-char
+bindkey -M menuselect 'j' vi-down-line-or-history
+bindkey -M menuselect 'k' vi-up-line-or-history
+bindkey -M menuselect 'l' vi-forward-char
+bindkey '^?' backward-delete-char
+
+# Cursor behavior
+function zle-keymap-select {
+  if [[ ${KEYMAP} == vicmd ]] || [[ $1 = 'block' ]]; then
+    echo -ne '\e[1 q'
+  else
+    echo -ne '\e[5 q'
+  fi
+}
+zle -N zle-keymap-select
+
+zle-line-init() {
+  zle -K viins
+  echo -ne "\e[5 q"
+}
+zle -N zle-line-init
+
+preexec() { echo -ne '\e[5 q' }
+
+# --- Useful binds ---
+bindkey -s '^o' 'y\n'
+bindkey -s '^f' 'fzf --multi --preview "bat --style=numbers --color=always {}" | xargs -I{} xdg-open "{}"\n'
+
+autoload edit-command-line
+zle -N edit-command-line
+bindkey '^e' edit-command-line
+
+# --- Source files (FIXED PATH BUG HERE) ---
+[ -f "$HOME/.config/zsh/shortcutrc" ] && source "$HOME/.config/zsh/shortcutrc"
+[ -f "$HOME/.config/zsh/aliasrc" ] && source "$HOME/.config/zsh/aliasrc"
+[ -d "$HOME/Scripts" ] && export PATH="$HOME/Scripts:$PATH"
+
+# --- Yazi function (ONLY ONCE) ---
+function y() {
+  local tmp="$(mktemp -t "yazi-cwd.XXXXXX")" cwd
+  yazi "$@" --cwd-file="$tmp"
+  if cwd="$(command cat -- "$tmp")" && [ -n "$cwd" ] && [ "$cwd" != "$PWD" ]; then
+    builtin cd -- "$cwd"
+  fi
+  rm -f -- "$tmp"
+}
+
+# --- Tools ---
+eval "$(zoxide init zsh)"
+eval "$(starship init zsh)"
+eval "$(thefuck --alias)"
+
+# --- Plugins (load last) ---
+source /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh 2>/dev/null
+source ~/.zsh/zsh-autosuggestions/zsh-autosuggestions.zsh
+
+# autosuggest accept
+bindkey '^ ' autosuggest-accept
+
+# --- wal helper ---
+wal-tile() {
+  wal -n -i "$@"
+  feh --bg-center "$(< "${HOME}/.cache/wal/wal")"
+}
+
+# Abacus AI CLI
+# export PATH="/home/garamog/.abacusai/bin:$PATH"
+
+# Added by Antigravity CLI installer
+# export PATH="/home/garamog/.local/bin:$PATH"
+
+# opencode
+export PATH=/home/garamog/.opencode/bin:$PATH
+
+export NVM_DIR="$HOME/.nvm"
+[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
+[ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"  # This loads nvm bash_completion
+
+# pnpm
+export PNPM_HOME='/home/garamog/.local/share/pnpm'
+case ":$PATH:" in
+  ":$PNPM_HOME/bin:"*) ;;
+  *) export PATH="$PNPM_HOME/bin:$PATH" ;;
+esac
+# pnpm end

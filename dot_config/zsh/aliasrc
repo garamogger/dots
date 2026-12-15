@@ -1,0 +1,12 @@
+alias v="nvim"
+alias vi="nvim"
+alias vim="nvim"
+alias cls="clear"
+alias nrd="npm run dev"
+alias cpick="$HOME/Downloads/colorpicker/colorpicker/colorpicker"
+alias border="nohup xborder/xborders --border-radius 20 --border-rgba #89B4FA"
+alias ls="eza --icons"
+alias ops="fuck"
+alias emacs='emacsclient -c -a "emacs"'
+alias cat='bat'
+alias rivendell='TERM=xterm-256color ssh -p 2222 garamogger@rivendell'

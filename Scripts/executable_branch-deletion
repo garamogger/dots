@@ -1,0 +1,246 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+# Usage:
+#   ./branch-deletion.sh [owner/repo]
+#   ./branch-deletion.sh --delete [owner/repo]
+#
+# Default: dry-run (nothing is deleted)
+# --delete: actually delete branches
+#
+# Examples:
+#   ./branch-deletion.sh toLearnof/client
+#   ./branch-deletion.sh --delete toLearnof/client
+
+DELETE=false
+REPO=""
+
+for arg in "$@"; do
+  case "$arg" in
+    --delete)
+      DELETE=true
+      ;;
+    --help|-h)
+      cat <<'EOF'
+Usage:
+  ./branch-deletion.sh [owner/repo]
+  ./branch-deletion.sh --delete [owner/repo]
+
+By default the script performs a dry-run.
+
+Protected branches:
+  master
+  develop
+
+Branches with open PRs are also preserved.
+EOF
+      exit 0
+      ;;
+    -*)
+      echo "Unknown option: $arg" >&2
+      exit 1
+      ;;
+    *)
+      if [[ -n "$REPO" ]]; then
+        echo "Error: multiple repositories specified." >&2
+        exit 1
+      fi
+      REPO="$arg"
+      ;;
+  esac
+done
+
+# -------------------------------------------------------------------
+# Configuration
+# -------------------------------------------------------------------
+
+PROTECTED=("master" "develop")
+MAX_RETRIES=5
+RETRY_BASE_SECONDS=2
+
+# -------------------------------------------------------------------
+# Helpers
+# -------------------------------------------------------------------
+
+is_protected() {
+  local branch="$1"
+
+  for protected in "${PROTECTED[@]}"; do
+    if [[ "$branch" == "$protected" ]]; then
+      return 0
+    fi
+  done
+
+  return 1
+}
+
+has_open_pr() {
+  local branch="$1"
+
+  local count
+  count="$(
+    gh pr list \
+      --repo "$REPO" \
+      --state open \
+      --head "$branch" \
+      --json number \
+      --jq 'length'
+  )"
+
+  [[ "$count" -gt 0 ]]
+}
+
+delete_branch() {
+  local branch="$1"
+
+  for ((attempt = 1; attempt <= MAX_RETRIES; attempt++)); do
+    echo "  delete attempt $attempt/$MAX_RETRIES: $branch"
+
+    if gh api \
+      --method DELETE \
+      --silent \
+      "repos/$REPO/git/refs/heads/$branch"
+    then
+      echo "  ✓ deleted: $branch"
+      return 0
+    fi
+
+    if (( attempt < MAX_RETRIES )); then
+      local delay=$((RETRY_BASE_SECONDS * attempt))
+      echo "  ! delete failed; retrying in ${delay}s..."
+      sleep "$delay"
+    fi
+  done
+
+  echo "  ✗ FAILED: $branch" >&2
+  return 1
+}
+
+# -------------------------------------------------------------------
+# Determine repository
+# -------------------------------------------------------------------
+
+if [[ -z "$REPO" ]]; then
+  REPO="$(
+    gh repo view \
+      --json nameWithOwner \
+      --jq '.nameWithOwner'
+  )"
+fi
+
+echo "Repository: $REPO"
+
+if [[ "$DELETE" == true ]]; then
+  echo "Mode: DELETE"
+else
+  echo "Mode: DRY-RUN"
+fi
+
+echo
+
+# -------------------------------------------------------------------
+# Validate GitHub access
+# -------------------------------------------------------------------
+
+echo "Checking GitHub access..."
+
+if ! gh repo view "$REPO" --json nameWithOwner --jq '.nameWithOwner' >/dev/null; then
+  echo "Error: cannot access repository: $REPO" >&2
+  exit 1
+fi
+
+echo "✓ Repository accessible"
+echo
+
+# -------------------------------------------------------------------
+# Get branches
+# -------------------------------------------------------------------
+
+echo "Fetching branches..."
+
+mapfile -t branches < <(
+  gh api \
+    --paginate \
+    "repos/$REPO/branches?per_page=100" \
+    --jq '.[].name'
+)
+
+echo "Found ${#branches[@]} branches."
+echo
+
+# -------------------------------------------------------------------
+# Process branches
+# -------------------------------------------------------------------
+
+delete_count=0
+protected_count=0
+pr_count=0
+failed_count=0
+
+for branch in "${branches[@]}"; do
+
+  # Protected branches
+  if is_protected "$branch"; then
+    echo "SKIP protected: $branch"
+    ((protected_count += 1))
+    continue
+  fi
+
+  # Branches with open PRs
+  if has_open_pr "$branch"; then
+    echo "SKIP open PR:   $branch"
+    ((pr_count += 1))
+    continue
+  fi
+
+  # Candidate for deletion
+  if [[ "$DELETE" == false ]]; then
+    echo "WOULD DELETE:   $branch"
+    ((delete_count += 1))
+    continue
+  fi
+
+  echo "DELETE:         $branch"
+
+  if delete_branch "$branch"; then
+    ((delete_count += 1))
+  else
+    ((failed_count += 1))
+  fi
+
+  echo
+done
+
+# -------------------------------------------------------------------
+# Summary
+# -------------------------------------------------------------------
+
+echo
+echo "========================================"
+echo "Summary"
+echo "========================================"
+echo "Repository:       $REPO"
+echo "Total branches:   ${#branches[@]}"
+echo "Protected:        $protected_count"
+echo "Open PR:          $pr_count"
+
+if [[ "$DELETE" == true ]]; then
+  echo "Deleted:          $delete_count"
+  echo "Failed:           $failed_count"
+else
+  echo "Would delete:     $delete_count"
+fi
+
+echo "========================================"
+
+if [[ "$DELETE" == false ]]; then
+  echo
+  echo "DRY-RUN complete. Nothing was deleted."
+  echo
+  echo "To actually delete the listed branches:"
+  echo "  $0 --delete $REPO"
+fi
+
+if (( failed_count > 0 )); then
+  exit 1
+fi

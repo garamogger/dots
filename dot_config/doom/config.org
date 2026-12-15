@@ -1,0 +1,909 @@
+#+title: Config
+
+* Table of Contents :toc:
+- [[#doom-settings][Doom Settings]]
+  - [[#visual-changes-for-doom-emacs][Visual changes for Doom Emacs.]]
+  - [[#language-support][Language Support]]
+  - [[#dired][Dired]]
+- [[#keybindings][Keybindings]]
+- [[#comment-line][Comment Line]]
+  - [[#toggle-bindings][Toggle bindings]]
+- [[#markdown][Markdown]]
+  - [[#headers][Headers]]
+  - [[#toggle-markdown-view][Toggle Markdown View]]
+- [[#org][Org]]
+  - [[#basic-settings--agenda][Basic Settings + Agenda]]
+  - [[#visual-vs-edit-mode][Visual vs. edit mode]]
+  - [[#evil-snipe-devolver-s][Evil-snipe: devolver `s']]
+  - [[#movimento-e-seleção-em-org][Movimento e seleção em Org]]
+  - [[#organização-dos-arquivos-e-das-notas][Organização dos arquivos e das notas]]
+  - [[#org-roam][Org Roam]]
+  - [[#headers-1][Headers]]
+  - [[#matemática][Matemática]]
+  - [[#previews-de-links][Previews de links]]
+  - [[#visualizador-de-pdf-bindings-do-zathura][Visualizador de PDF]]
+  - [[#dirvish-navegação-estilo-yazi][Dirvish]]
+  - [[#equivalente-do-telescope][Equivalente do Telescope]]
+  - [[#celular-orgzly--orgro][Celular]]
+  - [[#roadmap--limitações][Roadmap / limitações]]
+- [[#sensible-defaults][Sensible Defaults]]
+
+* Doom Settings
+** Visual changes for Doom Emacs.
+#+begin_src emacs-lisp
+;(setq doom-theme 'doom-one)
+(load-theme 'catppuccin :no-confirm)
+(setq catppuccin-flavor 'mocha)
+(setq doom-font (font-spec :family "JetBrainsMonoNerdFont" :size 15))
+#+end_src
+*** Transparency
+
+
+#+begin_src emacs-lisp
+(set-frame-parameter nil 'alpha-background 72) ; For current frame
+(add-to-list 'default-frame-alist '(alpha-background . 100)) ; For all new frames henceforth
+#+end_src
+
+
+
+** Language Support
+#+begin_src emacs-lisp
+(setq ispell-dictionary "pt_BR")  ; Set default dictionary to pt-BR [web:2]
+(setq ispell-hunspell-dict-paths-alist '(("pt_BR" "/usr/share/hunspell/pt_BR.dic")))  ; Adjust path if needed
+
+(add-hook 'org-mode-hook 'turn-on-flyspell)  ; Enable inline spell check for Org files [web:8]
+#+end_src
+
+** Dired
+#+begin_src emacs-lisp
+(setq dired-dwim-target t
+      dired-recursive-copies 'always)
+(add-hook 'dired-mode-hook #'hl-line-mode)
+#+end_src emacs-lisp
+
+* Keybindings
+* Comment Line
+#+begin_src emacs-lisp
+(map! :leader
+      :desc "Comment line" "-" #'comment-line)
+
+#+end_src
+
+** Toggle bindings
+#+begin_src emacs-lisp
+(map! :leader
+      (:prefix ("t" . "toggle")
+       ;; :desc "Toggle eshell split"            "e" #'+eshell/toggle
+       :desc "Toggle line highlight in frame" "h" #'hl-line-mode
+       :desc "Toggle line highlight globally" "H" #'global-hl-line-mode
+       :desc "Toggle line numbers"            "l" #'doom/toggle-line-numbers
+       :desc "Toggle markdown-view-mode"      "m" #'dt/toggle-markdown-view-mode
+       :desc "Toggle truncate lines"          "t" #'toggle-truncate-lines
+       :desc "Toggle treemacs"                "T" #'+treemacs/toggle
+       :desc "Toggle vterm split"             "v" #'+vterm/toggle))
+
+(setq display-line-numbers-type t)
+(map! :leader
+      (:prefix ("o" . "open here")
+       :desc "Open eshell here"    "e" #'+eshell/here
+       :desc "Open vterm here"     "v" #'+vterm/here))
+
+#+end_src
+
+* Markdown
+This sets the font size for each markdown header level.  Having variable font sizes in a markdown outline makes it visually appealing and more readable.
+** Headers
+#+begin_src emacs-lisp
+(custom-set-faces
+ '(markdown-header-face ((t (:inherit font-lock-function-name-face :weight bold :family "variable-pitch"))))
+ '(markdown-header-face-1 ((t (:inherit markdown-header-face :height 1.6))))
+ '(markdown-header-face-2 ((t (:inherit markdown-header-face :height 1.5))))
+ '(markdown-header-face-3 ((t (:inherit markdown-header-face :height 1.4))))
+ '(markdown-header-face-4 ((t (:inherit markdown-header-face :height 1.3))))
+ '(markdown-header-face-5 ((t (:inherit markdown-header-face :height 1.2))))
+ '(markdown-header-face-6 ((t (:inherit markdown-header-face :height 1.1)))))
+
+#+end_src
+
+** Toggle Markdown View
+A custom function to toggle between standard 'markdown-mode' and 'markdown-view-mode'.  Custom functions in Emacs should be named as "prefix/name-of-function" to make it clear that the function is custom and not a standard Emacs function.  In my case, I begin all my custom functions with 'dt'.
+
+#+begin_src emacs-lisp
+(defun dt/toggle-markdown-view-mode ()
+  "Toggle between `markdown-mode' and `markdown-view-mode'."
+  (interactive)
+  (if (eq major-mode 'markdown-view-mode)
+      (markdown-mode)
+    (markdown-view-mode)))
+
+#+end_src
+
+* Org
+** Basic Settings + Agenda
+#+begin_src emacs-lisp
+
+(setq org-directory "~/Nextcloud/org/")
+(setq org-modern-table-vertical 1)
+(setq org-modern-table t)
+(add-hook 'org-mode-hook #'hl-todo-mode)
+;; Diretórios (e não uma lista fixa de arquivos): o Org expande cada
+;; diretório na hora de abrir a agenda, então notas e dailies criadas
+;; depois do Emacs ligar entram na agenda sem precisar reiniciar.
+(setq org-agenda-files
+      (list org-directory
+            (expand-file-name "roam/" org-directory)
+            (expand-file-name "roam/daily/" org-directory)))
+
+;; Folding, block editing and other Org keys that are worth knowing:
+;;   za / zo / zc / zR / zM  fold, open, close, open-all, close-all
+;;   C-c '                   edit the current src/example block
+;;   C-c C-x C-v             toggle link (image/PDF) previews
+;;   SPC n e                 export menu
+;;   SPC m t                 org-todo, SPC m q tags, SPC m o set property
+;;   SPC n r ...             org-roam commands (see below)
+
+#+end_src
+
+** Visual vs. edit mode
+`SPC n r v' (or `C-c e') toggles a rendered "reading" view on and off in
+the current Org buffer.
+
+- *Visual*: `org-modern', `org-appear', `org-indent', soft wrapping,
+  inline images/PDF thumbnails, LaTeX previews near point (via
+  `org-fragtog') and Typst previews (in Typst buffers).
+- *Raw*: every overlay is removed, emphasis markers and entities are
+  shown literally, and no preview is generated.
+
+The mode is enabled by default in every Org buffer, so the shortcut
+always means "flip between the two views".
+
+#+begin_src emacs-lisp
+(setq evil-respect-visual-line-mode t) ; j/k move by screen line
+
+(defun my/org-visual-mode--preview-links-h (buf)
+  "Preview links in BUF if it is still in visual mode."
+  (when (buffer-live-p buf)
+    (with-current-buffer buf
+      (when my/org-visual-mode
+        (ignore-errors (org-link-preview '(16)))))))
+
+(define-minor-mode my/org-visual-mode
+  "Rendered view for Org buffers.
+When off, Org is shown raw: no prettification, no previews."
+  :lighter " ✦"
+  :global nil
+  (if my/org-visual-mode
+      (progn
+        (when (fboundp 'org-modern-mode) (org-modern-mode 1))
+        (when (fboundp 'org-appear-mode) (org-appear-mode 1))
+        (org-indent-mode 1)
+        (visual-line-mode 1)
+        (setq-local org-hide-emphasis-markers t)
+        (setq-local org-pretty-entities t)
+        (when (fboundp 'org-link-preview)
+          ;; Defer so opening a big file stays fast.
+          (run-with-idle-timer 0.3 nil
+                               #'my/org-visual-mode--preview-links-h
+                               (current-buffer)))
+        (if (bound-and-true-p my/org-typst-math-mode)
+            (progn
+              (when (fboundp 'org-fragtog-mode) (org-fragtog-mode -1))
+              (ignore-errors (my/org-typst-math-refresh)))
+          (when (fboundp 'org-fragtog-mode) (org-fragtog-mode 1))))
+    (when (fboundp 'org-fragtog-mode) (org-fragtog-mode -1))
+    (when (fboundp 'my/org-typst-math-clear) (my/org-typst-math-clear))
+    (when (fboundp 'org-link-preview) (ignore-errors (org-link-preview '(64))))
+    (ignore-errors (org-clear-latex-preview (point-min) (point-max)))
+    (when (fboundp 'org-modern-mode) (org-modern-mode -1))
+    (when (fboundp 'org-appear-mode) (org-appear-mode -1))
+    (org-indent-mode -1)
+    (visual-line-mode -1)
+    (setq-local org-hide-emphasis-markers nil)
+    (setq-local org-pretty-entities nil)))
+
+(defun my/org-visual-mode-enable-h ()
+  "Turn on `my/org-visual-mode' in new Org buffers."
+  (unless my/org-visual-mode
+    (my/org-visual-mode 1)))
+
+(add-hook 'org-mode-hook #'my/org-visual-mode-enable-h)
+#+end_src
+
+** Evil-snipe: devolver `s'
+The Doom default steals `s'/`S' for evil-snipe. We keep the snipe
+behaviour on `f'/`t' (via `evil-snipe-override-mode') but restore
+`s' = `evil-substitute' and `S' = `evil-change-whole-line'.
+
+#+begin_src emacs-lisp
+(after! evil-snipe
+  (evil-snipe-override-mode 1)
+  (evil-snipe-mode -1))
+
+(defun my/disable-evil-snipe-h ()
+  "Keep evil-snipe off so `s'/`S' stay as Vim's substitute."
+  (when (bound-and-true-p evil-snipe-mode)
+    (evil-snipe-mode -1)))
+
+(add-hook 'doom-first-input-hook #'my/disable-evil-snipe-h 100)
+#+end_src
+
+** Movimento e seleção em Org
+As teclas de linha seguem o Vim de verdade dentro de notas Org:
+
+- `j'/`k' andam uma *linha lógica* (podem pular várias linhas na tela).
+- `gj'/`gk' andam uma *linha de tela* (respeitam a quebra visual).
+- `$'/`0' vão ao fim/início da linha lógica (o `$' não para no meio
+  de uma linha quebrada).
+- `g$'/`g0' vão ao fim/início da linha de tela.
+- `vip'/`dip' (`ip') selecionam o *elemento Org* em que o ponto está
+  (parágrafo, item de lista, célula de tabela...), e não tudo até o
+  próximo heading.
+
+#+begin_src emacs-lisp
+;; `$' no Org: fim da linha lógica, mesmo com `visual-line-mode'.
+(defun my/org-end-of-line-logical (&optional n)
+  "Go to the true end of the logical line, ignoring visual wrapping."
+  (interactive "p")
+  (let ((visual-line-mode nil))
+    (evil-org-end-of-line n)))
+
+(after! evil-org
+  ;; gj/gk = linha de tela (j/k continuam sendo linha lógica).
+  (evil-define-key '(normal visual motion) 'evil-org-mode
+    (kbd "gj") #'evil-next-visual-line
+    (kbd "gk") #'evil-previous-visual-line
+    (kbd "$")  #'my/org-end-of-line-logical
+    (kbd "g$") #'evil-end-of-visual-line)
+
+  ;; Em Org, `ip'/`ap' usam o elemento Org, não a noção de parágrafo
+  ;; do Emacs (que engole headings e listas sem linha em branco).
+  (evil-define-key '(visual operator) 'evil-org-mode
+    "ip" #'evil-org-inner-object
+    "ap" #'evil-org-an-object))
+#+end_src
+
+** Organização dos arquivos e das notas
+*Como o org-roam funciona (resumo).*
+
+- O *vault* é `~/Nextcloud/org/roam/'. O org-roam só indexa o que está
+  dentro dele. Agenda, catequese, etc. ficam em `~/Nextcloud/org/' e
+  *não* são nodes do roam (mas continuam na agenda).
+- Um *node* é um heading com `:ID:'. Normalmente há um node por arquivo,
+  com o título vindo de `#+title:'.
+- O *banco SQLite* indexa títulos, links, tags e backlinks. Comandos:
+  `SPC n r f' (achar), `SPC n r i' (inserir link), `SPC n r n'
+  (capturar), `SPC n r r' (backlinks), `SPC n r s' (sincronizar).
+- O *nome do arquivo não importa* para os links: quem manda é o ID.
+
+*Links.*  Digite `[[roam:Título]]'. Ao seguir, o org-roam troca por
+`[[id:UUID][Título]]' (`org-roam-link-auto-replace'), que é o formato
+mais estável e o que sobrevive a renomear/mover arquivos. Se o título
+não existir, seguir o link abre uma captura já com o título preenchido —
+o mesmo comportamento do Obsidian.
+
+*Templates.*  `SPC n r n' abre o menu. Também há atalhos diretos:
+`SPC n r A' (referência externa), `SPC n r B' (nota),
+`SPC n r D' (dúvida) e `SPC n r N' (node simples, sem template).
+O arquivo é criado como `AAAAMMDDHHMMSS_slug.org'; o título interno é
+o que você digitar. O `:ID:' é gerado automaticamente (UUID normal) —
+não há mais ID manual nem drawer duplicado.
+
+*Grafo.*  `SPC n r g' abre o grafo *interativo* (`org-roam-ui'): zoom,
+arrastar, 3D, filtros por tag/pasta, preview da nota e "follow" (o grafo
+acompanha a nota aberta no Emacs). `SPC n r G' abre o grafo *local* da
+nota atual. O grafo estático em SVG (`dot'/Graphviz) continua disponível
+por `M-x org-roam-graph', sem atalho.
+
+*Imagens e anexos.*  Vão para `assets/<nome-do-arquivo>/' ao lado da
+nota, com link `file:' relativo, então o preview funciona no Emacs e no
+Orgro/Orgzly. Formas rápidas de inserir:
+
+- `C-c i' escolhe uma imagem do disco, copia para `assets/' e insere o
+  link relativo.
+- `C-c I' cola a imagem que está no clipboard (Wayland: `wl-paste').
+- `C-c s' tira um screenshot com `grim + slurp'.
+- `, a p' / `, a c' / `, a P' / `, a l' (prefixo local do Org) fazem o
+  mesmo pelo menu do Doom: clipboard, screenshot, URL e anexo.
+
+** Org Roam
+
+Templates, links and attachments for Org Roam.
+
+#+begin_src emacs-lisp
+(after! org-roam
+  (setq org-roam-directory (expand-file-name "roam/" org-directory)
+        org-roam-link-type "roam"
+        org-roam-link-auto-replace t
+        org-roam-extract-new-file-path "%<%Y%m%d%H%M%S>_${slug}.org"
+        org-roam-capture-templates
+        '(("A" "Referência externa" plain
+           "* Conteúdo\n%?\n\n* Referência\n"
+           :target (file+head "%<%Y%m%d%H%M%S>_${slug}.org"
+                              "#+title: ${title}\n")
+           :unnarrowed t)
+          ("B" "Nota" plain
+           "* Conteúdo\n%?\n\n* Referências\n"
+           :target (file+head "%<%Y%m%d%H%M%S>_${slug}.org"
+                              "#+title: ${title}\n")
+           :unnarrowed t)
+          ("D" "Dúvida" plain
+           "* Conteúdo\n%?\n\n* Referências\n"
+           :target (file+head "%<%Y%m%d%H%M%S>_${slug}.org"
+                              "#+title: ${title}\n")
+           :unnarrowed t)
+          ("N" "Node simples" plain
+           "%?"
+           :target (file+head "%<%Y%m%d%H%M%S>_${slug}.org"
+                              "#+title: ${title}\n")
+           :unnarrowed t))))
+
+(defun my/org-roam-capture-template (key)
+  "Capture a new Org-roam note using template KEY."
+  (org-roam-capture nil key))
+
+(after! org-roam-graph
+  ;; `dot' (graphviz) já está instalado; o grafo é gerado como SVG.
+  ;; Sem isto, `org-roam-graph-viewer' fica nil (sem Firefox) e o comando
+  ;; quebra com "wrong-type-argument". Abrimos no navegador padrão.
+  (setq org-roam-graph-viewer #'browse-url))
+
+(map! :leader
+      (:prefix ("n r" . "roam")
+       :desc "Nova nota (referência externa)" "A"
+       (cmd! (my/org-roam-capture-template "A"))
+       :desc "Nova nota" "B"
+       (cmd! (my/org-roam-capture-template "B"))
+       :desc "Nova dúvida" "D"
+       (cmd! (my/org-roam-capture-template "D"))
+       :desc "Node simples" "N"
+       (cmd! (my/org-roam-capture-template "N"))
+       :desc "Toggle visual/edit" "v" #'my/org-visual-mode
+       :desc "Grafo interativo (org-roam-ui)" "g" #'org-roam-ui-open
+       :desc "Grafo local da nota" "G" #'my/org-roam-ui-local-graph))
+
+(map! :map org-mode-map
+      "C-c e" #'my/org-visual-mode)
+
+;;; Imagens e anexos: assets/<nota>/ com links file: relativos
+(defun my/org--note-assets-dir ()
+  "Return the per-note asset directory, or nil outside a visited file."
+  (when buffer-file-name
+    (expand-file-name (concat "assets/" (file-name-base buffer-file-name))
+                      (file-name-directory buffer-file-name))))
+
+(add-hook 'org-mode-hook
+          (defun my/org-setup-assets-h ()
+            (when-let* ((dir (my/org--note-assets-dir)))
+              (setq-local org-download-image-dir dir))))
+
+(after! org-download
+  (setq org-download-method 'directory
+        org-download-heading-lvl nil
+        org-download-link-format "[[file:%s]]\n"
+        org-download-annotate-function (lambda (_link) "")
+        org-download-abbreviate-filename-function #'file-relative-name
+        org-download-screenshot-method "grim -g \"$(slurp)\" %s"
+        org-download-timestamp "_%Y%m%d_%H%M%S"))
+
+(defun my/org-insert-image-file (file)
+  "Copy image FILE into this note's assets dir and insert a relative link."
+  (interactive
+   (list (read-file-name
+          "Image: " nil nil t nil
+          (lambda (f)
+            (or (file-directory-p f)
+                (string-match-p (image-file-name-regexp) f))))))
+  (unless (my/org--note-assets-dir)
+    (user-error "Save the note first so it has an assets directory"))
+  (let* ((dir (my/org--note-assets-dir))
+         (dest (expand-file-name (file-name-nondirectory file) dir)))
+    (make-directory dir t)
+    (unless (equal (expand-file-name file) dest)
+      (copy-file file dest 1))
+    (insert (format "[[file:%s]]\n"
+                    (file-relative-name
+                     dest (file-name-directory buffer-file-name))))))
+
+(defun my/org-insert-image-clipboard ()
+  "Paste the clipboard image into assets/ and insert a relative link."
+  (interactive)
+  (unless (my/org--note-assets-dir)
+    (user-error "Save the note first so it has an assets directory"))
+  (org-download-clipboard))
+
+(defun my/org-insert-image-screenshot ()
+  "Screenshot a screen region into assets/ and insert a relative link."
+  (interactive)
+  (unless (my/org--note-assets-dir)
+    (user-error "Save the note first so it has an assets directory"))
+  (org-download-screenshot))
+
+(map! :map org-mode-map
+      "C-c i" #'my/org-insert-image-file
+      "C-c I" #'my/org-insert-image-clipboard
+      "C-c s" #'my/org-insert-image-screenshot)
+#+end_src
+
+*** Grafo interativo (org-roam-ui)
+`org-roam-ui' sobe um servidor local (`http://localhost:35901') com um
+app web que desenha o grafo das notas. Clicar num node abre a nota aqui
+no Emacs; não precisa de `org-protocol' para isso.
+
+- `SPC n r g' (`org-roam-ui-open') liga o servidor (se ainda não estiver
+  ligado) e abre o grafo no navegador padrão.
+- `SPC n r G' (`my/org-roam-ui-local-graph') abre o grafo local da nota
+  atual; se o servidor ainda não estiver ligado, liga primeiro.
+- O resto (2D/3D, filtros, cores, labels) é na própria interface web.
+
+O modo global `org-roam-ui-mode' só fica ligado enquanto você usa; não
+inicia no boot para não atrasar o startup.
+
+#+begin_src emacs-lisp
+(use-package! websocket
+  :after org-roam)
+
+(defun my/graph-color (face attribute fallback)
+  "Return FACE's ATTRIBUTE as a color string, or FALLBACK."
+  (let ((value (and (facep face) (face-attribute face attribute nil t))))
+    (if (stringp value) value fallback)))
+
+(defun my/org-roam-ui-theme ()
+  "Build `org-roam-ui-custom-theme' from the current faces.
+O `org-roam-ui' tem um bug no caminho que lê `hl-line-face'; gerar o
+tema aqui evita esse caminho e casa as cores com o tema atual."
+  (let ((bg (face-background 'default nil t))
+        (fg (face-foreground 'default nil t)))
+    `((bg . ,(or (my/graph-color 'hl-line :background nil) bg))
+      (bg-alt . ,bg)
+      (fg . ,fg)
+      (fg-alt . ,(or (my/graph-color 'font-lock-comment-face :foreground nil) fg))
+      (red . ,(or (my/graph-color 'error :foreground nil) "#ff5555"))
+      (orange . ,(or (my/graph-color 'warning :foreground nil) "#f1fa8c"))
+      (yellow . ,(or (my/graph-color 'font-lock-builtin-face :foreground nil) "#ffb86c"))
+      (green . ,(or (my/graph-color 'success :foreground nil) "#50fa7b"))
+      (cyan . ,(or (my/graph-color 'font-lock-constant-face :foreground nil) "#8be9fd"))
+      (blue . ,(or (my/graph-color 'font-lock-keyword-face :foreground nil) "#ff79c6"))
+      (violet . ,(or (my/graph-color 'font-lock-constant-face :foreground nil) "#8be9fd"))
+      (magenta . ,(or (my/graph-color 'font-lock-preprocessor-face :foreground nil) "#bd93f9")))))
+
+(defun my/org-roam-ui-local-graph ()
+  "Show the local graph of the node at point.
+Starts the server and opens the browser first, if necessary."
+  (interactive)
+  (require 'org-roam)
+  (require 'org-roam-ui)
+  (unless org-roam-ui-ws-socket
+    ;; The page has to load and open its websocket before we can send
+    ;; the `local' command to it. Wait a bit, but never hang.
+    (org-roam-ui-open)
+    (let ((deadline (+ (float-time) 3.0)))
+      (while (and (null org-roam-ui-ws-socket)
+                  (< (float-time) deadline))
+        (sleep-for 0.05))))
+  (if org-roam-ui-ws-socket
+      (org-roam-ui-node-local)
+    (message "org-roam-ui: o navegador ainda não conectou; tente de novo.")))
+
+(use-package! org-roam-ui
+  :after org-roam
+  :config
+  (setq org-roam-ui-sync-theme nil      ; usamos o tema calculado abaixo
+        org-roam-ui-custom-theme (my/org-roam-ui-theme)
+        org-roam-ui-follow t            ; grafo acompanha a nota aberta
+        org-roam-ui-update-on-save t    ; atualiza o grafo ao salvar
+        org-roam-ui-open-on-start nil)  ; não abre 2 abas: quem abre é o comando
+  (add-hook 'doom-load-theme-hook
+            (lambda () (setq org-roam-ui-custom-theme (my/org-roam-ui-theme)))))
+#+end_src
+
+** Headers
+This sets the font size for each Org header level.  Having variable font sizes in an Org outline makes it visually appealing and more readable.
+#+begin_src emacs-lisp
+(custom-theme-set-faces!
+'doom-one
+'(org-level-1 :inherit outline-1 :height 1.6)
+'(org-level-2 :inherit outline-2 :height 1.5)
+'(org-level-3 :inherit outline-3 :height 1.4)
+'(org-level-4 :inherit outline-3 :height 1.3)
+'(org-level-6 :inherit outline-3 :height 1.1)
+'(org-level-5 :inherit outline-3 :height 1.2)
+'(org-level-7 :inherit outline-3 :height 1.0)
+'(org-level-8 :inherit outline-3 :height 1.0)
+'(org-document-title  :height 1.8 :bold t :underline nil))
+
+#+end_src
+
+** Matemática
+*** LaTeX Suite (laas)
+`laas' expands snippets automatically inside math: `//' becomes
+`\frac{}{}', `sr' becomes `\sqrt{}', `^'/`_' expand sub/superscripts,
+and so on. It only fires in math contexts and writes *LaTeX*, which
+Orgro/Orgzly can render.
+
+#+begin_src emacs-lisp
+(use-package! laas
+  :hook ((org-mode latex-mode) . laas-mode)
+  :config
+  (setq laas-enable-auto-space t))
+#+end_src
+
+*** Preview de LaTeX perto do cursor
+`org-fragtog' renders a fragment when you leave it and removes it when
+you enter. It follows `my/org-visual-mode'.
+
+#+begin_src emacs-lisp
+(use-package! org-fragtog
+  :commands org-fragtog-mode)
+#+end_src
+
+*** Typst (opt-in)
+Typst is leaner (`alpha' instead of `\alpha', `a/b' instead of
+`\frac{a}{b}'). Org has no native Typst math, so this config ships a
+small renderer: each `$...$'/`\(...\)'/`\[...\]' fragment is compiled
+with `typst' to a cached PNG and shown as an overlay. It only runs in
+buffers that opt in with:
+
+#+begin_example
+#+typst-math: t
+#+end_example
+
+The fragment text on disk is *Typst*, so Orgro/Orgzly will show the raw
+source for math in those notes. That is the price of real Typst syntax;
+all other notes stay LaTeX and render fine on mobile.
+
+#+begin_src emacs-lisp
+(defvar my/org-typst-math-cache-dir
+  (expand-file-name "typst-math/" doom-cache-dir))
+
+(defvar-local my/org-typst-math--overlays nil)
+
+(defun my/org-typst-math--strip (raw)
+  "Strip math delimiters from RAW fragment."
+  (let ((s (string-trim raw)))
+    (cond
+     ((string-prefix-p "$$" s) (substring s 2 -2))
+     ((string-prefix-p "$" s) (substring s 1 -1))
+     ((string-prefix-p "\\(" s) (substring s 2 -2))
+     ((string-prefix-p "\\[" s) (substring s 2 -2))
+     (t s))))
+
+(defun my/org-typst-math--fragments ()
+  "Return (BEG END CONTENT) for each LaTeX fragment in the buffer."
+  (let (result)
+    (org-element-map (org-element-parse-buffer) 'latex-fragment
+      (lambda (el)
+        (let* ((beg (org-element-property :begin el))
+               (end (org-element-property :end el))
+               (content (my/org-typst-math--strip
+                         (or (org-element-property :value el) ""))))
+          (unless (string-empty-p (string-trim content))
+            (push (list beg end content) result)))))
+    (nreverse result)))
+
+(defun my/org-typst-math--render (content)
+  "Compile CONTENT as Typst math and return a cached PNG path, or nil."
+  (when (executable-find "typst")
+    (let* ((bg (or (face-attribute 'default :background) "#ffffff"))
+           (fg (or (face-attribute 'default :foreground) "#000000"))
+           (key (sha1 (concat content "\0" bg fg)))
+           (png (expand-file-name (concat key ".png")
+                                  my/org-typst-math-cache-dir)))
+      (unless (file-exists-p png)
+        (make-directory my/org-typst-math-cache-dir t)
+        (let* ((dir (make-temp-file "org-typst-" t))
+               (typ (expand-file-name "main.typ" dir))
+               (out (expand-file-name "out.png" dir)))
+          (unwind-protect
+              (progn
+                (with-temp-file typ
+                  (insert (format "#set page(width: auto, height: auto, margin: 0.35em, fill: rgb(\"%s\"))\n#set text(size: 12pt, fill: rgb(\"%s\"))\n$%s$\n"
+                                  bg fg content)))
+                (when (eq 0 (call-process
+                             "typst" nil nil nil
+                             "compile" "--format" "png" "--ppi" "300"
+                             "--root" dir typ out))
+                  (rename-file out png t)))
+            (ignore-errors (delete-directory dir t)))))
+      (and (file-exists-p png) png))))
+
+(defun my/org-typst-math-clear ()
+  "Remove all Typst math overlays from the current buffer."
+  (interactive)
+  (mapc #'delete-overlay my/org-typst-math--overlays)
+  (setq my/org-typst-math--overlays nil))
+
+(defun my/org-typst-math-refresh ()
+  "Render all Typst math fragments in the current buffer."
+  (interactive)
+  (my/org-typst-math-clear)
+  (when (and my/org-typst-math-mode (display-graphic-p))
+    (dolist (frag (my/org-typst-math--fragments))
+      (pcase-let ((`(,beg ,end ,content) frag))
+        (when-let* ((png (my/org-typst-math--render content))
+                    (img (ignore-errors (create-image png 'png nil))))
+          (let ((ov (make-overlay beg end)))
+            (overlay-put ov 'display img)
+            (overlay-put ov 'face 'default)
+            (overlay-put ov 'my/org-typst-math t)
+            (push ov my/org-typst-math--overlays)))))))
+
+(defun my/org-typst-math-refresh-h ()
+  "Refresh Typst previews after saving, when enabled."
+  (when (and my/org-typst-math-mode my/org-visual-mode)
+    (ignore-errors (my/org-typst-math-refresh))))
+
+(define-minor-mode my/org-typst-math-mode
+  "Render Typst math fragments in this Org buffer.
+Enable it per file with a `#+typst-math: t' keyword."
+  :lighter " typst"
+  :global nil
+  (if my/org-typst-math-mode
+      (progn
+        ;; LaTeX snippets would insert the wrong syntax here.
+        (when (bound-and-true-p laas-mode) (laas-mode -1))
+        (when (fboundp 'org-fragtog-mode) (org-fragtog-mode -1))
+        (add-hook 'after-save-hook #'my/org-typst-math-refresh-h nil t)
+        (when my/org-visual-mode (ignore-errors (my/org-typst-math-refresh))))
+    (remove-hook 'after-save-hook #'my/org-typst-math-refresh-h t)
+    (my/org-typst-math-clear)))
+
+(defun my/org-typst-math-auto-enable-h ()
+  "Enable `my/org-typst-math-mode' when the file opts in."
+  (when (save-excursion
+          (goto-char (point-min))
+          (let ((case-fold-search t))
+            (re-search-forward "^#\\+\\(?:typst[-_]math\\): *t" nil t)))
+    (my/org-typst-math-mode 1)))
+
+(add-hook 'org-mode-hook #'my/org-typst-math-auto-enable-h)
+
+(map! :map org-mode-map
+      :localleader
+      (:prefix ("m" . "math")
+       :desc "Typst preview buffer" "t" #'my/org-typst-math-refresh
+       :desc "Clear Typst previews" "T" #'my/org-typst-math-clear))
+#+end_src
+
+*** Exportar para Typst
+`ox-typst' adds Typst to the Org export menu (`SPC n e').
+
+#+begin_src emacs-lisp
+(use-package! ox-typst
+  :after ox)
+#+end_src
+
+*** Editar arquivos `.typ' (typst-ts-mode + tinymist)
+O `typst-ts-mode' abre `.typ' com tree-sitter e o `tinymist' (já
+instalado) entra como LSP via `eglot'. O grammar do tree-sitter é
+instalado uma vez com `M-x treesit-install-language-grammar RET typst';
+sem ele o buffer abre, mas sem coloração/indentação.
+
+#+begin_src emacs-lisp
+(use-package! typst-ts-mode
+  :mode ("\\.typ\\'" . typst-ts-mode)
+  :config
+  (add-hook 'typst-ts-mode-hook #'eglot-ensure))
+
+(with-eval-after-load 'eglot
+  (add-to-list 'eglot-server-programs '((typst-ts-mode) . ("tinymist"))))
+
+;; `treesit-language-source-alist' só existe depois que `treesit' carrega;
+;; sem o `with-eval-after-load' isto aborta o carregamento do config.
+(with-eval-after-load 'treesit
+  (add-to-list 'treesit-language-source-alist
+               '(typst "https://github.com/uben0/tree-sitter-typst")))
+#+end_src
+
+** Previews de links
+`org-link-preview' (Org 9.8) renders images inline and, with the
+function below, the first page of PDFs. It is turned on by
+`my/org-visual-mode'; `C-c C-x C-v' toggles previews at point/entry and
+`C-u C-u C-c C-x C-v' previews the whole buffer.
+
+#+begin_src emacs-lisp
+(defvar my/org-pdf-preview-dir
+  (expand-file-name "pdf-previews/" doom-cache-dir))
+
+(defun my/org-preview-pdf-file-fn (ov path _link)
+  "Preview the first page of PDF at PATH in overlay OV."
+  (when (and (display-graphic-p)
+             (string-match-p "\\.pdf\\'" path)
+             (executable-find "pdftoppm"))
+    (let* ((pdf (expand-file-name path))
+           (cache (expand-file-name (concat (sha1 pdf) ".png")
+                                    my/org-pdf-preview-dir)))
+      (unless (file-exists-p cache)
+        (make-directory my/org-pdf-preview-dir t)
+        (call-process "pdftoppm" nil nil nil
+                      "-png" "-r" "80" "-f" "1" "-singlefile"
+                      pdf (file-name-sans-extension cache)))
+      (when (file-exists-p cache)
+        (let ((img (ignore-errors
+                     (create-image cache 'png nil :max-width 600))))
+          (when img
+            (overlay-put ov 'display img)
+            (overlay-put ov 'face 'default)
+            t))))))
+
+(defun my/org-preview-file-fn (ov path link)
+  "Preview file links, rendering PDFs as page thumbnails."
+  (if (string-match-p "\\.pdf\\'" path)
+      (my/org-preview-pdf-file-fn ov path link)
+    (org-link-preview-file ov path link)))
+
+(after! org
+  ;; Doom references a helper that does not exist in this version; use the
+  ;; working one so attachment previews actually render.
+  (org-link-set-parameters "attachment" :preview #'+org-link-preview-attachment-fn)
+  (org-link-set-parameters "download" :preview #'+org-link-preview-attachment-fn)
+  (org-link-set-parameters "file" :preview #'my/org-preview-file-fn))
+#+end_src
+
+Previews no minibuffer (`find-file', `consult-buffer',
+`consult-ripgrep') já funcionam com `C-SPC'. Para preview automático
+após uma pausa curta:
+
+#+begin_src emacs-lisp
+(after! consult
+  (setq consult-preview-key '("C-SPC" :debounce 0.4 any)))
+#+end_src
+
+** Visualizador de PDF (bindings do Zathura)
+`pdf-tools' dentro do Emacs, com as teclas do Zathura. `f' mostra os
+atalhos sobre os links clicáveis e segue o que você escolher; `g' vai
+para uma página; `TAB' abre o índice; `F' segue o link sob o ponto.
+
+O detalhe técnico é que `pdf-links-minor-mode' e o `evil-collection'
+escrevem em mapas que vencem o `pdf-view-mode-map'. Por isso as teclas
+ficam num mapa próprio, colocado na frente de
+`emulation-mode-map-alists' — o mesmo mecanismo que o Evil usa — só
+dentro de buffers de PDF.
+
+#+begin_src emacs-lisp
+(defvar my/pdf-keys-map
+  (let ((map (make-sparse-keymap)))
+    (define-key map (kbd "j") #'pdf-view-next-line-or-next-page)
+    (define-key map (kbd "k") #'pdf-view-previous-line-or-previous-page)
+    (define-key map (kbd "J") #'pdf-view-next-page)
+    (define-key map (kbd "K") #'pdf-view-previous-page)
+    (define-key map (kbd "gg") #'pdf-view-first-page)
+    (define-key map (kbd "G") #'pdf-view-last-page)
+    (define-key map (kbd "r") #'pdf-view-revert-buffer)
+    (define-key map (kbd "R") #'pdf-view-rotate-clockwise)
+    (define-key map (kbd "/") #'isearch-forward)
+    (define-key map (kbd "n") #'isearch-repeat-forward)
+    (define-key map (kbd "N") #'isearch-repeat-backward)
+    (define-key map (kbd "+") #'pdf-view-enlarge)
+    (define-key map (kbd "-") #'pdf-view-shrink)
+    (define-key map (kbd "0") #'pdf-view-fit-page-to-window)
+    (define-key map (kbd "f") #'pdf-links-action-perform)
+    (define-key map (kbd "F") #'pdf-links-action-perform)
+    (define-key map (kbd "g") #'pdf-view-goto-page)
+    (define-key map (kbd "TAB") #'pdf-outline)
+    (define-key map (kbd "q") #'kill-current-buffer)
+    map)
+  "Teclas estilo Zathura para `pdf-view-mode'.")
+
+(defun my/pdf-view-keys-h ()
+  "Make `my/pdf-keys-map' the highest-priority keys in PDF buffers."
+  (setq-local emulation-mode-map-alists
+              (cons (list (cons t my/pdf-keys-map))
+                    emulation-mode-map-alists)))
+
+(add-hook 'pdf-view-mode-hook #'my/pdf-view-keys-h)
+#+end_src
+
+** Dirvish (navegação estilo Yazi)
+`SPC o /' or `SPC f d' abre o Dirvish. Previews completos precisam de
+`vipsthumbnail' (libvips) e `7z'; o resto funciona sem eles.
+
+Teclas no estilo Yazi: `Z'/`z' pulam para uma pasta do zoxide, `y'
+abre o menu de copiar/mover, `p' cola os arquivos marcados na pasta
+atual, `f' filtra com `fd' e `SPC' marca/desmarca. Como o Dirvish roda
+em cima do Dired, as teclas valem em qualquer buffer Dired.
+
+O mapa é instalado à frente de `emulation-mode-map-alists' (o mesmo
+mecanismo do Evil), porque as teclas do `evil-collection'/Dirvish são
+escritas depois do nosso `map!' e venceriam no `dirvish-mode-map'.
+
+#+begin_src emacs-lisp
+(defun my/zoxide-dir ()
+  "Choose a directory from zoxide's database."
+  (interactive)
+  (let ((dirs (ignore-errors (process-lines "zoxide" "query" "-l"))))
+    (unless dirs (user-error "zoxide database is empty"))
+    (if (fboundp 'consult--read)
+        (consult--read dirs :prompt "Zoxide: " :sort nil :require-match t)
+      (completing-read "Zoxide: " dirs nil t))))
+
+(defun my/zoxide-dirvish ()
+  "Open Dirvish in a directory chosen with zoxide."
+  (interactive)
+  (dirvish (file-name-as-directory (my/zoxide-dir))))
+
+(defun my/zoxide-find-file ()
+  "Choose a zoxide directory, then a file in it with `consult-fd'."
+  (interactive)
+  (consult-fd (file-name-as-directory (my/zoxide-dir))))
+
+(defvar my/dirvish-keys-map
+  (let ((map (make-sparse-keymap)))
+    (define-key map (kbd "j") #'dired-next-line)
+    (define-key map (kbd "k") #'dired-previous-line)
+    (define-key map (kbd "h") #'dired-up-directory)
+    (define-key map (kbd "l") #'dired-find-file)
+    (define-key map (kbd "RET") #'dired-find-file)
+    (define-key map (kbd "SPC") #'dired-toggle-marks)
+    (define-key map (kbd "y") #'dirvish-yank-menu)
+    (define-key map (kbd "p") #'dirvish-yank)
+    (define-key map (kbd "d") #'dired-do-delete)
+    (define-key map (kbd "a") #'dired-create-empty-file)
+    (define-key map (kbd "r") #'dired-do-rename)
+    (define-key map (kbd "f") #'dirvish-fd)
+    (define-key map (kbd "Z") #'my/zoxide-dirvish)
+    (define-key map (kbd "z") #'my/zoxide-dirvish)
+    (define-key map (kbd "/") #'dired-isearch-filenames)
+    (define-key map (kbd ".") #'dired-omit-mode)
+    (define-key map (kbd "gg") #'beginning-of-buffer)
+    (define-key map (kbd "G") #'end-of-buffer)
+    (define-key map (kbd "q") #'dirvish-quit)
+    map)
+  "Teclas estilo Yazi para buffers do Dirvish.")
+
+(defun my/dirvish-keys-h ()
+  "Make `my/dirvish-keys-map' win over Dired/Dirvish defaults."
+  (setq-local emulation-mode-map-alists
+              (cons (list (cons t my/dirvish-keys-map))
+                    emulation-mode-map-alists)))
+
+(after! dirvish
+  (setq dirvish-attributes
+        '(nerd-icons subtree-state collapse git-msg file-time file-size)
+        dirvish-preview-dispatchers
+        '(image gif video audio epub archive pdf)
+        dirvish-path-separators '("  ⌂" "  ∀" " ⋗ "))
+  (add-hook 'dired-mode-hook #'my/dirvish-keys-h))
+
+(map! :leader
+      :desc "Zoxide → Dirvish" "f z" #'my/zoxide-dirvish
+      :desc "Zoxide → arquivo" "f Z" #'my/zoxide-find-file
+      :desc "Buscar arquivos (fd)" "s F" #'consult-fd)
+#+end_src
+
+** Equivalente do Telescope
+- `SPC s F'  busca arquivos por nome com `fd' (fuzzy, com preview).
+- `SPC .'   find-file com preview (`C-SPC').
+- `SPC ,'   buffers abertos.
+- `SPC s p' busca no projeto (consult-ripgrep).
+- `SPC s b' busca no buffer atual.
+- `SPC f r' arquivos recentes.
+- `SPC f z' pula para pasta pelo zoxide.
+- `SPC s i' ir para símbolo/heading.
+
+** Celular (Orgzly + Orgro)
+- Sincronize `~/Nextcloud/org/' pelo Nextcloud (WebDAV no Orgzly, ou
+  o app do Orgro apontando para a pasta).
+- Agenda multi-arquivo: no Orgzly, adicione os `.org' que interessam
+  (`Agenda.org', `daily/' etc.).
+- Links `id:' e `file:' relativo funcionam melhor no celular que
+  `roam:'; por isso `org-roam-link-auto-replace' fica ligado.
+- Matemática: LaTeX renderiza no Orgro; Typst (notas com
+  `#+typst-math: t') aparece como código no celular.
+
+** Roadmap / limitações
+- [ ] Instalar `libvips' (`vipsthumbnail') e `p7zip' para previews
+  completos do Dirvish (requer `sudo').
+- [x] `typst-ts-mode' + `tinymist' (LSP via eglot) para editar `.typ'.
+  Falta só instalar o grammar do tree-sitter uma vez:
+  `M-x treesit-install-language-grammar RET typst'.
+- [ ] Opcional: `org-transclusion' para embutir outra nota inline.
+- [ ] Opcional: `org-noter' para anotar PDFs.
+- [x] `org-roam-ui' para o grafo interativo no navegador (`SPC n r g').
+- [ ] Typst math: o renderer é síncrono e refaz o buffer inteiro no
+  save; em notas enormes pode valer renderizar só o fragmento atual.
+
+* Sensible Defaults
+#+begin_src emacs-lisp
+(setq display-line-numbers-type t)   ;; Turn line numbers on
+(setq confirm-kill-emacs nil)        ;; Don't confirm on exit
+#+end_src

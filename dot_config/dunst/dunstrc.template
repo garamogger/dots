@@ -1,0 +1,20 @@
+[global]
+frame_color = "{color1}"
+foreground = "{color7}"
+background = "{color0}"
+
+[urgency_low]
+background = "{color0}"
+foreground = "{color7}"
+frame_color = "{color1}"
+
+[urgency_normal]
+background = "{color0}"
+foreground = "{color7}"
+frame_color = "{color1}"
+
+[urgency_critical]
+background = "{color1}"
+foreground = "{color0}"
+frame_color = "{color3}"
+

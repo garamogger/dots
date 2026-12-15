@@ -1,0 +1,38 @@
+#!/bin/bash
+Script to install Emacs and Doom Emacs on Fedora
+Run with: bash install-emacs-doom.sh
+
+set -euo pipefail
+
+echo "Updating system packages..."
+sudo dnf update -y
+
+echo "Installing Emacs and required dependencies..."
+sudo dnf install -y emacs git ripgrep fd-find
+
+echo "Optional dependencies for better performance (install if desired):"
+echo "sudo dnf install -y nodejs npm" # for some LSP servers, etc.
+
+echo "Installing Doom Emacs to ~/.emacs.d..."
+git clone --depth 1 https://github.com/doomemacs/doomemacs ~/.emacs.d
+~/.emacs.d/bin/doom install
+
+echo "Creating ~/.config symlinks for Doom config..."
+mkdir -p ~/.config
+DOOMDIR=~/.config/doom
+EMACSDIR=~/.config/emacs
+Remove if exist, then symlink
+
+rm -rf "$DOOMDIR"
+ln -s ~/.doom.d "$DOOMDIR"
+
+rm -rf "$EMACSDIR"
+ln -s ~/.emacs.d "$EMACSDIR"
+
+echo "Add to your ~/.bashrc or ~/.zshrc:"
+echo 'export PATH="$HOME/.emacs.d/bin:$PATH"'
+echo ""
+echo "Run 'source ~/.bashrc' or restart terminal."
+echo ""
+echo "Start Emacs and enjoy Doom! Run 'doom doctor' if issues arise."
+echo "To sync/update later: doom sync "

@@ -1,0 +1,22 @@
+#!/bin/sh
+
+# Wait for wal to finish writing colors
+while ! grep -q 'color0=' "$HOME/.cache/wal/colors.sh"; do sleep 0.1; done
+[ -f "$HOME/.cache/wal/colors.sh" ] && . "$HOME/.cache/wal/colors.sh"
+
+# Kill any running dunst
+pidof dunst && killall dunst
+
+# Wait a moment for dunst to be completely shut down
+sleep 0.2
+
+# Start dunst with pywal colors
+dunst -lf  "${color0:-#ffffff}" \
+      -lb  "${color1:-#eeeeee}" \
+      -lfr "${color2:-#dddddd}" \
+      -nf  "${color3:-#cccccc}" \
+      -nb  "${color4:-#bbbbbb}" \
+      -nfr "${color5:-#aaaaaa}" \
+      -cf  "${color6:-#999999}" \
+      -cb  "${color7:-#888888}" \
+      -cfr "${color8:-#777777}" > /dev/null 2>&1 &

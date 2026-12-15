@@ -1,0 +1,167 @@
+
+{
+  "layer": "top",
+  "position": "top",
+  "height": 32,
+  "spacing": 0,
+  "modules-left": [
+    "hyprland/workspaces",
+    "custom/lock",
+    "custom/reboot",
+    "custom/power"
+  ],
+  "modules-center": ["hyprland/window"],
+  "modules-right": [
+    "network",
+    "battery",
+    "bluetooth",
+    "pulseaudio",
+    "backlight",
+    "custom/temperature",
+    "memory",
+    "cpu",
+    "power-profiles-daemon",
+    "clock",
+    "tray"
+  ],
+  "hyprland/workspaces": {
+    "disable-scroll": true,
+    "all-outputs": true,
+    "format": "{name} {icon}",
+    "on-click": "activate",
+    "format-icons": {
+      "urgent": "",
+      "active": "",
+      "default": ""
+    }
+  },
+  "custom/lock": {
+  "format": "<span >  </span>",
+  "on-click": "hyprlock",
+  "tooltip": true,
+  "tooltip-format": "Lock Screen"
+  },
+  "custom/reboot": {
+    "format": "<span >  </span>",
+    "on-click": "systemctl reboot",
+    "tooltip": true,
+    "tooltip-format": "Reboot"
+  },
+  "custom/power": {
+    "format": "<span >  </span>",
+    "on-click": "systemctl poweroff",
+    "tooltip": true,
+    "tooltip-format": "Power Off"
+  },
+  "network": {
+    "format-wifi": "<span > 󰤨 </span>{essid} ",
+    "format-ethernet": "<span >  </span>Wired ",
+    "tooltip-format": "<span > 󰅧 </span>{bandwidthUpBytes}  <span > 󰅢 </span>{bandwidthDownBytes}",
+    "format-linked": "<span > 󱘖 </span>{ifname} (No IP) ",
+    "format-disconnected": "<span >  </span>Disconnected ",
+    "format-alt": "<span > 󰤨 </span>{signalStrength}% ",
+    "interval": 1
+  },
+  "battery": {
+    "states": {
+      "warning": 30,
+      "critical": 15
+    },
+    "format": "<span > {icon} </span>{capacity}% ",
+    "format-charging": " 󱐋{capacity}%",
+	  "interval": 1,
+    "format-icons": ["󰂎", "󰁼", "󰁿", "󰂁", "󰁹"],
+    "tooltip": true
+  },
+
+
+   "power-profiles-daemon": {
+     "format": "<span>{icon}</span>",
+     "tooltip-format": "Power profile: {profile}\nDriver: {driver}",
+     "tooltip": true,
+     "format-icons": {
+       "default": "",
+       "performance": "",
+       "balanced": "",
+       "power-saver": ""
+     }
+   },
+
+
+"pulseaudio": {
+  "format": "{volume}% {icon} {format_source}",
+  "format-muted": "<span>󰖁</span> 0%",
+
+  "format-source": "{volume}% ",
+  "format-source-muted": "",
+
+  "format-icons": {
+    "headphone": "<span></span>",
+    "hands-free": "<span></span>",
+    "headset": "<span></span>",
+    "phone": "<span></span>",
+    "portable": "<span></span>",
+    "car": "<span></span>",
+    "default": [
+      "<span></span>",
+      "<span></span>",
+      "<span></span>"
+    ]
+  },
+
+  "on-click": "pactl set-sink-mute 0 toggle",
+  "on-click-right": "pavucontrol -t 3",
+  "tooltip": true,
+  "tooltip-format": "Current system volume: {volume}%"
+},
+
+  "custom/temperature": {
+    "exec": "sensors | awk '/^Package id 0:/ {print int($4)}'",
+    "format": "<span > </span>{}°C ",
+    "interval": 5,
+    "tooltip": true,
+    "tooltip-format": "Current CPU temperature: {}°C"
+  },
+  "memory": {
+    "format": "<span >  </span>{used:0.1f}G/{total:0.1f}G ",
+    "tooltip": true,
+    "tooltip-format": "Current memory usage: {used:0.2f}G/{total:0.2f}G"
+  },
+  "cpu": {
+    "format": "<span >  </span>{usage}% ",
+    "tooltip": true
+  },
+  "clock": {
+    "interval": 1,
+    "timezone": "Asia/Chengdu",
+    "format": "<span >  </span>{:%H:%M} ",
+    "tooltip": true,
+    "tooltip-format": "{:L%Y Year %m Month %d Day, %A}"
+  },
+  "tray": {
+    "icon-size": 13,
+    "spacing": 6
+  },
+  "backlight": {
+    "device": "nvidia_wmi_ec_backlight",
+    "format": "<span >{icon}</span>{percent}% ",
+    "tooltip": true,
+    "tooltip-format": "Current screen brightness: {percent}%",
+    "format-icons": [
+      "<span > 󰃞 </span>",  // 暗 - 深灰
+      "<span > 󰃝 </span>",  // 中 - 灰
+      "<span > 󰃟 </span>",  // 亮 - 柠檬黄
+      "<span > 󰃠 </span>"   // 最亮 - 金色
+    ]
+  },
+  "bluetooth": {
+    "format": "<span >  </span>{status} ",
+    "format-connected": "<span >  </span>{device_alias} ",
+    "format-connected-battery": "<span >  </span>{device_alias}{device_battery_percentage}% ",
+    "tooltip-format": "{controller_alias}\t{controller_address}\n\n{num_connections} connected",
+    "tooltip-format-connected": "{controller_alias}\t{controller_address}\n\n{num_connections} connected\n\n{device_enumerate}",
+    "tooltip-format-enumerate-connected": "{device_alias}\t{device_address}",
+    "tooltip-format-enumerate-connected-battery": "{device_alias}\t{device_address}\t{device_battery_percentage}%",
+    "on-click": "blueman-manager"
+  }
+}

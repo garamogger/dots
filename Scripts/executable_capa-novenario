@@ -1,0 +1,480 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+capa-novenario.py — Gerador de capas para novenas em PDF
+
+Auto-bootstrap: se as dependências não estiverem disponíveis, o script cria
+automaticamente um virtualenv em ~/.cache/capa-novenario-venv e se re-executa
+dentro dele. Nenhuma instalação manual é necessária.
+"""
+
+# ── Auto-bootstrap de dependências ─────────────────────────────────────────────
+from pathlib import Path
+import argparse
+import importlib
+import os
+import subprocess
+import colorsys
+import sys
+
+_VENV = os.path.expanduser("~/.cache/capa-novenario-venv")
+_DEPS = ["Pillow", "colorthief", "reportlab"]
+_MARKER = os.path.join(_VENV, ".deps_ok")
+
+
+def _venv_bin(nome: str) -> str:
+    """Retorna o executável do venv em Linux/macOS ou Windows."""
+    pasta = "Scripts" if os.name == "nt" else "bin"
+    sufixo = ".exe" if os.name == "nt" else ""
+    return os.path.join(_VENV, pasta, nome + sufixo)
+
+
+def _bootstrap():
+    """Cria o venv, instala dependências e reexecuta o script dentro dele."""
+    import venv
+
+    if not os.path.isdir(_VENV):
+        print("⚙ Criando ambiente virtual em ~/.cache/capa-novenario-venv …",
+              flush=True)
+        venv.create(_VENV, with_pip=True)
+
+    python_venv = _venv_bin("python")
+
+    if not os.path.exists(_MARKER):
+        print("⚙ Instalando dependências (apenas na primeira execução) …",
+              flush=True)
+
+        try:
+            subprocess.check_call([
+                python_venv, "-m", "pip", "install",
+                "--upgrade", "pip", "setuptools", "wheel"
+            ])
+            subprocess.check_call([
+                python_venv, "-m", "pip", "install",
+                "--upgrade", *_DEPS
+            ])
+        except subprocess.CalledProcessError as erro:
+            print(
+                f"Erro ao instalar dependências no ambiente virtual: {erro}",
+                file=sys.stderr,
+            )
+            sys.exit(1)
+
+        Path(_MARKER).touch()
+
+    os.execv(python_venv, [python_venv, *sys.argv])
+
+
+def _estamos_no_venv() -> bool:
+    return os.path.abspath(sys.prefix) == os.path.abspath(_VENV)
+
+
+if not _estamos_no_venv():
+    try:
+        for modulo in ("PIL", "colorthief", "reportlab"):
+            importlib.import_module(modulo)
+    except ModuleNotFoundError:
+        _bootstrap()
+
+# Estes imports só acontecem após as dependências estarem disponíveis.
+from colorthief import ColorThief
+from PIL import Image
+from reportlab.lib.pagesizes import A4
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.pdfmetrics import stringWidth
+from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.pdfgen import canvas
+
+# ── Fim do auto-bootstrap ───────────────────────────────────────────────────────
+
+# ── Texto fixo do canal ────────────────────────────────────────────────────────
+CANAL_TEXTO_L1 = 'Canal "Novenário" no Telegram'
+CANAL_TEXTO_L2 = "(@CotidieNovena)"
+
+# ── Fontes built-in disponíveis no reportlab ───────────────────────────────────
+FONTES_BUILTIN = {
+    "Helvetica", "Helvetica-Bold", "Helvetica-Oblique", "Helvetica-BoldOblique",
+    "Times-Roman", "Times-Bold", "Times-Italic", "Times-BoldItalic",
+    "Courier", "Courier-Bold", "Courier-Oblique", "Courier-BoldOblique",
+    "Symbol", "ZapfDingbats",
+}
+
+
+# ── Utilitários ────────────────────────────────────────────────────────────────
+
+def hex_para_rgb(hex_cor: str):
+    hex_cor = hex_cor.lstrip("#")
+    if len(hex_cor) != 6:
+        raise ValueError(f"Cor hex inválida: #{hex_cor}")
+    return tuple(int(hex_cor[i:i+2], 16) for i in (0, 2, 4))
+
+
+def registrar_fonte(caminho: str, nome: str) -> str:
+    """Registra uma fonte .ttf/.otf no reportlab e retorna o nome usado."""
+    pdfmetrics.registerFont(TTFont(nome, caminho))
+    return nome
+
+
+def resolver_fonte(arg, sufixo: str = "") -> str:
+    """
+    Recebe o valor de um argumento --fonte-X e devolve o nome
+    que o reportlab deve usar.
+
+    - Se for None → retorna None (o chamador escolhe o fallback).
+    - Se for um arquivo .ttf/.otf existente → registra e devolve o nome do stem.
+    - Se for nome de fonte built-in → devolve diretamente.
+    - Caso contrário → avisa e usa Helvetica.
+    """
+    if arg is None:
+        return None
+
+    p = Path(arg)
+    if p.suffix.lower() in (".ttf", ".otf"):
+        if not p.exists():
+            print(f"Aviso: arquivo de fonte não encontrado: {arg}. Usando Helvetica.",
+                  file=sys.stderr)
+            return "Helvetica"
+        nome = p.stem.replace(" ", "_") + sufixo
+        pdfmetrics.registerFont(TTFont(nome, str(p)))
+        return nome
+
+    if arg in FONTES_BUILTIN:
+        return arg
+
+    # Tenta aceitar mesmo assim (pode ser fonte registrada anteriormente)
+    print(f"Aviso: fonte '{arg}' desconhecida. Tentando usá-la mesmo assim.",
+          file=sys.stderr)
+    return arg
+
+
+# def cor_dominante(caminho_imagem: str):
+#     """
+#     Extrai a cor mais representativa da imagem, descartando tons muito
+#     claros (próximos do branco) ou muito escuros.
+#     Retorna (r, g, b) em 0-255.
+#     """
+#     ct = ColorThief(caminho_imagem)
+#     palette = ct.get_palette(color_count=8, quality=1)
+#
+#     for r, g, b in palette:
+#         lum = 0.299 * r + 0.587 * g + 0.114 * b
+#         if 35 < lum < 215:
+#             return (r, g, b)
+#
+#     return palette[0]  # fallback
+
+def cor_dominante(caminho_imagem: str, saturacao_extra: float = 1.25):
+    """
+    Extrai uma cor representativa da imagem e aumenta sua saturação.
+
+    saturacao_extra:
+        1.00 = sem alteração
+        1.15 = leve
+        1.25 = moderada
+        1.40 = forte
+    """
+    ct = ColorThief(caminho_imagem)
+    palette = ct.get_palette(color_count=8, quality=1)
+
+    for r, g, b in palette:
+        lum = 0.299 * r + 0.587 * g + 0.114 * b
+
+        if 35 < lum < 215:
+            # RGB 0-255 -> HSV 0-1
+            h, s, v = colorsys.rgb_to_hsv(
+                r / 255,
+                g / 255,
+                b / 255,
+            )
+
+            # Aumenta a saturação sem ultrapassar 100%
+            s = min(1.0, s * saturacao_extra)
+
+            # HSV -> RGB
+            r2, g2, b2 = colorsys.hsv_to_rgb(h, s, v)
+
+            return (
+                round(r2 * 255),
+                round(g2 * 255),
+                round(b2 * 255),
+            )
+
+    return palette[0]
+
+
+def quebrar_texto(texto: str, fonte: str, tamanho: float, largura_max: float) -> list[str]:
+    """Quebra o texto em linhas que caibam dentro de largura_max pontos."""
+    palavras = texto.split()
+    linhas: list[str] = []
+    linha_atual = ""
+
+    for palavra in palavras:
+        candidato = (linha_atual + " " + palavra).strip()
+        if stringWidth(candidato, fonte, tamanho) <= largura_max:
+            linha_atual = candidato
+        else:
+            if linha_atual:
+                linhas.append(linha_atual)
+            linha_atual = palavra
+
+    if linha_atual:
+        linhas.append(linha_atual)
+
+    return linhas or [texto]
+
+
+# ── Geração da capa ────────────────────────────────────────────────────────────
+
+def gerar_capa(args):
+    # ── Resolver fontes ────────────────────────────────────────────────────────
+    ft = resolver_fonte(args.fonte_titulo, "_titulo")
+    fd = resolver_fonte(args.fonte_datas,  "_datas")
+    fc = resolver_fonte(args.fonte_canal,  "_canal")
+
+    # Fallbacks: se alguma fonte não foi especificada, usa hierarquia sensata
+    fonte_titulo = ft or "Helvetica"
+    fonte_datas = fd or ft or "Helvetica-Bold"
+    fonte_canal = fc or ft or "Helvetica"
+
+    # Helvetica não tem variante Bold automática; garante um fallback seguro
+    if fonte_datas == "Helvetica" and fd is None:
+        fonte_datas = "Helvetica-Bold"
+
+    # ── Cor do retângulo ───────────────────────────────────────────────────────
+    if args.cor:
+        r, g, b = hex_para_rgb(args.cor)
+    else:
+        r, g, b = cor_dominante(args.imagem)
+    cor_rect = (r / 255, g / 255, b / 255)
+
+    # ── Dimensões ──────────────────────────────────────────────────────────────
+    LARGURA, ALTURA = A4  # 595.28 × 841.89 pt
+
+    tem_datas = bool(args.inicio or args.liturgica or args.data)
+
+    # Proporções verticais (ajustadas para visual semelhante ao Canva)
+    if tem_datas:
+        frac_img = 0.635
+        frac_rect = 0.235
+    else:
+        frac_img = 0.710
+        frac_rect = 0.250
+
+    altura_imagem = ALTURA * frac_img
+    altura_rect = ALTURA * frac_rect
+    # altura_branco = ALTURA - altura_imagem - altura_rect
+
+    y_img = ALTURA - altura_imagem          # topo da imagem (y base reportlab)
+    y_rect = y_img - altura_rect           # topo do retângulo colorido
+    # y_branco = 0 até y_rect
+
+    # ── Nome do arquivo de saída ───────────────────────────────────────────────
+    devocao = args.devocao
+    nome_pdf = args.saida or f"Capa - {devocao}.pdf"
+
+    # ── Canvas ─────────────────────────────────────────────────────────────────
+    c = canvas.Canvas(nome_pdf, pagesize=A4)
+
+    # 1. Recortar e inserir a imagem ───────────────────────────────────────────
+    with Image.open(args.imagem) as img:
+        img_w, img_h = img.size
+        proporcao_area = LARGURA / altura_imagem
+        proporcao_img = img_w / img_h
+
+        if proporcao_img > proporcao_area:
+            # Imagem mais larga que a área → corta nas laterais
+            novo_h = img_h
+            novo_w = int(img_h * proporcao_area)
+            left = (img_w - novo_w) // 2
+            crop = (left, 0, left + novo_w, novo_h)
+        else:
+            # Imagem mais alta que a área → corta em baixo (mantém o rosto no topo)
+            novo_w = img_w
+            novo_h = int(img_w / proporcao_area)
+            crop = (0, 0, novo_w, novo_h)
+
+        tmp = "/tmp/_capa_tmp_img.jpg"
+        img.crop(crop).convert("RGB").save(tmp, "JPEG", quality=95)
+
+    c.drawImage(tmp, 0, y_img, width=LARGURA, height=altura_imagem,
+                preserveAspectRatio=False)
+
+    # 2. Retângulo colorido ────────────────────────────────────────────────────
+    c.setFillColorRGB(*cor_rect)
+    c.rect(0, y_rect, LARGURA, altura_rect, fill=1, stroke=0)
+
+    # 3. Título (branco, centrado no retângulo) ────────────────────────────────
+    c.setFillColorRGB(1, 1, 1)
+    tam_titulo = args.tamanho_titulo
+    c.setFont(fonte_titulo, tam_titulo)
+
+    margem_lateral = 30  # pt de cada lado
+    linhas_titulo = quebrar_texto(devocao, fonte_titulo, tam_titulo,
+                                  LARGURA - 2 * margem_lateral)
+
+    espacamento_titulo = tam_titulo * 1.00
+    bloco_h = len(linhas_titulo) * espacamento_titulo
+    # Centraliza verticalmente dentro do retângulo
+    y_titulo_base = y_rect + (altura_rect + bloco_h) / \
+        2 - espacamento_titulo * 0.70
+
+    for i, linha in enumerate(linhas_titulo):
+        c.drawCentredString(LARGURA / 2, y_titulo_base -
+                            i * espacamento_titulo, linha)
+
+    # 4. Área branca (fundo) ───────────────────────────────────────────────────
+    c.setFillColorRGB(1, 1, 1)
+    c.rect(0, 0, LARGURA, y_rect, fill=1, stroke=0)
+
+    # 5. Datas ─────────────────────────────────────────────────────────────────
+    if tem_datas:
+        linhas_datas = []
+        if args.inicio:
+            linhas_datas.append(f"Data de Início: {args.inicio}")
+        if args.liturgica:
+            linhas_datas.append(f"Data Litúrgica: {args.liturgica}")
+        if args.data:
+            linhas_datas.append(args.data)
+
+        tam_datas = args.tamanho_datas
+        esp_datas = tam_datas * 1.55
+        reserva_canal = args.tamanho_canal * 4   # espaço para o rodapé
+        area_datas_h = y_rect - reserva_canal
+        bloco_datas_h = len(linhas_datas) * esp_datas
+        y_datas_base = (area_datas_h + bloco_datas_h) / 1.75
+
+        c.setFillColorRGB(0, 0, 0)
+        c.setFont(fonte_datas, tam_datas)
+        for i, linha in enumerate(linhas_datas):
+            c.drawCentredString(
+                LARGURA / 2, y_datas_base - i * esp_datas, linha)
+
+    # 6. Rodapé do canal ───────────────────────────────────────────────────────
+    tam_canal = args.tamanho_canal
+    c.setFillColorRGB(0.45, 0.45, 0.45)
+    c.setFont(fonte_canal, tam_canal)
+    esp_canal = tam_canal * 1.35
+    c.drawCentredString(LARGURA / 2, esp_canal + 5, CANAL_TEXTO_L1)
+    c.drawCentredString(LARGURA / 2, 6,              CANAL_TEXTO_L2)
+
+    # ── Finalizar ──────────────────────────────────────────────────────────────
+    c.showPage()
+    c.save()
+    os.remove(tmp)
+    print(f"✔  Capa gerada: {nome_pdf}")
+
+
+# ── CLI ────────────────────────────────────────────────────────────────────────
+
+def main():
+    p = argparse.ArgumentParser(
+        prog="capa-novenario.py",
+        description="Gera capa de novena em PDF",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="""
+exemplos:
+  %(prog)s kolbe.jpg "Novena a São Maximiliano Maria Kolbe" -i 05/08 -l 14/08
+  %(prog)s maria.png "Novena a Nossa Senhora das Dores" -i 08/09 -l 15/09 \\
+           --fonte-titulo /fonts/CormorantGaramond-Regular.ttf \\
+           --fonte-datas  /fonts/CormorantGaramond-Bold.ttf \\
+           --tamanho-titulo 42 --tamanho-datas 15
+  %(prog)s jose.jpg "Novena a São José" --cor "#7B5C3A"
+        """,
+    )
+
+    # Posicionais
+    p.add_argument("imagem",  help="Caminho para a imagem (JPG, PNG, etc.)")
+    p.add_argument(
+        "devocao", help='Título da devoção, ex: "Novena a São José"')
+
+    # Datas
+    g_datas = p.add_argument_group("datas")
+    g_datas.add_argument("-i", "--inicio",    metavar="DD/MM",
+                         help="Data de início da novena")
+    g_datas.add_argument("-l", "--liturgica", metavar="DD/MM",
+                         help="Data litúrgica do santo/devoção")
+    g_datas.add_argument("-d", "--data",      metavar="TEXTO",
+                         help="Texto de data avulso (quando não há datas fixas)")
+
+    # Fontes
+    g_fontes = p.add_argument_group("fontes",
+                                    "Aceita nome de fonte built-in (ex: Times-Roman) ou caminho para arquivo .ttf/.otf.\n"
+                                    "Built-ins disponíveis: Helvetica[-Bold/-Oblique], Times-Roman[-Bold/-Italic], Courier…\n"
+                                    "Se omitido, usa o valor de --fonte-titulo como base.")
+    # g_fontes.add_argument("--fonte-titulo", metavar="FONTE",
+    #                       help="Fonte do título no retângulo (padrão: Helvetica)")
+    # g_fontes.add_argument("--fonte-datas",  metavar="FONTE",
+    #                       help="Fonte das datas na área branca (padrão: Helvetica-Bold)")
+    # g_fontes.add_argument("--fonte-canal",  metavar="FONTE",
+    #                       help="Fonte do texto do canal no rodapé (padrão: Helvetica)")
+    # g_fontes.add_argument("--tamanho-titulo", type=float, default=36, metavar="PT",
+    #                       help="Tamanho do título em pontos (padrão: 36)")
+    # g_fontes.add_argument("--tamanho-datas",  type=float, default=13, metavar="PT",
+    #                       help="Tamanho das datas em pontos (padrão: 13)")
+    # g_fontes.add_argument("--tamanho-canal",  type=float, default=7,  metavar="PT",
+    #                       help="Tamanho do texto do canal em pontos (padrão: 7)")
+
+    g_fontes.add_argument(
+        "--fonte-titulo",
+        metavar="FONTE",
+        default=r"/usr/share/fonts/TheSeasons/The Seasons Regular.ttf",
+        help="Fonte do título no retângulo (padrão: The Seasons Regular.ttf)",
+    )
+
+    g_fontes.add_argument(
+        "--fonte-datas",
+        metavar="FONTE",
+        default="/usr/share/fonts/google-crosextra-caladea-fonts/Caladea-Bold.ttf",
+        help="Fonte das datas na área branca (padrão: Caladea-Bold.ttf)",
+    )
+
+    g_fontes.add_argument(
+        "--fonte-canal",
+        metavar="FONTE",
+        default=r"/usr/share/fonts/TheSeasons/The Seasons Regular.ttf",
+        help="Fonte do texto do canal no rodapé (padrão: The Seasons Regular.ttf)",
+    )
+
+    g_fontes.add_argument(
+        "--tamanho-titulo",
+        type=float,
+        default=60,
+        metavar="PT",
+        help="Tamanho do título em pontos (padrão: 50)",
+    )
+
+    g_fontes.add_argument(
+        "--tamanho-datas",
+        type=float,
+        default=20,
+        metavar="PT",
+        help="Tamanho das datas em pontos (padrão: 20)",
+    )
+
+    g_fontes.add_argument(
+        "--tamanho-canal",
+        type=float,
+        default=10,
+        metavar="PT",
+        help="Tamanho do texto do canal em pontos (padrão: 10)",
+    )
+
+    # Cor
+    p.add_argument("--cor", metavar="#RRGGBB",
+                   help="Cor hex do retângulo (sobrescreve a extração automática da imagem)")
+
+    # Saída
+    p.add_argument("-o", "--saida", metavar="ARQUIVO.pdf",
+                   help="Nome do arquivo de saída (padrão: \"Capa - <devoção>.pdf\")")
+
+    args = p.parse_args()
+
+    if not os.path.isfile(args.imagem):
+        print(f"Erro: imagem não encontrada: {args.imagem}", file=sys.stderr)
+        sys.exit(1)
+
+    gerar_capa(args)
+
+
+if __name__ == "__main__":
+    main()
