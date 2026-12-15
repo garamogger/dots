@@ -90,6 +90,112 @@
 
 #+end_src
 
+** Evil numbers: `C-a` / `C-x` (como no Neovim)
+Em modo normal, `C-a'/`C-x' incrementam/decrementam o número sob o
+cursor (com contagem: `5 C-a' soma 5) e funcionam com `.'. Em modo
+visual, `C-a'/`C-x' alteram, em cada linha selecionada, o primeiro
+número dentro da seleção; `g C-a'/`g C-x' fazem o mesmo de forma
+incremental (1, 2, 3... só nas linhas em que há número), exatamente
+como no Neovim. Os antigos `g='/`g-' do modo visual também passam a
+usar a versão incremental corrigida — a do `evil-numbers' atual quebra
+com `void-function incf' e incrementa por número, não por linha.
+
+#+begin_src emacs-lisp
+;; Desloca o primeiro número em [BEG, END) por AMOUNT.
+(defun my/evil-numbers--shift-first-in-range (amount beg end)
+  "Shift the first number between BEG and END by AMOUNT.
+Return non-nil when a number was shifted."
+  (save-excursion
+    (goto-char beg)
+    (when (shift-number-increment-at-point-with-search
+           :amount amount
+           :range (cons beg end)
+           :pad-default evil-numbers-pad-default
+           :negative evil-numbers-negative
+           :separator-chars evil-numbers-separator-chars
+           :case evil-numbers-case
+           :motion t)
+      t)))
+
+(defun my/evil-numbers--shift-selection (amount beg end type incremental)
+  "Shift numbers in the active selection by AMOUNT, Neovim-style.
+Only the first number on each selected line is changed.  When
+INCREMENTAL is non-nil, each line that actually changes gets an
+additional AMOUNT (1x, 2x, 3x...)."
+  (let ((offset 0))
+    (if (eq type 'block)
+        (evil-apply-on-block
+         (lambda (line-beg line-end)
+           (when (my/evil-numbers--shift-first-in-range
+                  (if incremental (* amount (1+ offset)) amount)
+                  line-beg line-end)
+             (when incremental (setq offset (1+ offset)))))
+         beg end nil)
+      (let* ((beg-marker (copy-marker beg))
+             (end-marker (copy-marker end))
+             (first-line (line-number-at-pos beg))
+             (last-line (line-number-at-pos (max beg (1- end))))
+             (line first-line))
+        (unwind-protect
+            (while (<= line last-line)
+              (save-excursion
+                (goto-char (point-min))
+                (forward-line (1- line))
+                (let* ((bol (line-beginning-position))
+                       (eol (line-end-position))
+                       (line-beg (if (or (eq type 'line) (/= line first-line))
+                                     bol
+                                   (max bol (marker-position beg-marker))))
+                       (line-end (if (or (eq type 'line) (/= line last-line))
+                                     eol
+                                   (min eol (marker-position end-marker)))))
+                  (when (and (< line-beg line-end)
+                             (my/evil-numbers--shift-first-in-range
+                              (if incremental (* amount (1+ offset)) amount)
+                              line-beg line-end))
+                    (when incremental (setq offset (1+ offset))))))
+              (setq line (1+ line)))
+          (set-marker beg-marker nil)
+          (set-marker end-marker nil))))))
+
+;; Operadores para o estado visual.
+(evil-define-operator my/evil-numbers-inc-selection (amount beg end type)
+  "Increment the first number on each selected line by AMOUNT."
+  :motion nil (interactive "*<c><R>")
+  (my/evil-numbers--shift-selection (or amount 1) beg end type nil))
+
+(evil-define-operator my/evil-numbers-dec-selection (amount beg end type)
+  "Decrement the first number on each selected line by AMOUNT."
+  :motion nil (interactive "*<c><R>")
+  (my/evil-numbers--shift-selection (- (or amount 1)) beg end type nil))
+
+(evil-define-operator my/evil-numbers-inc-selection-incremental (amount beg end type)
+  "Increment selected lines by AMOUNT, then 2*AMOUNT, 3*AMOUNT..."
+  :motion nil (interactive "*<c><R>")
+  (my/evil-numbers--shift-selection (or amount 1) beg end type t))
+
+(evil-define-operator my/evil-numbers-dec-selection-incremental (amount beg end type)
+  "Decrement selected lines by AMOUNT, then 2*AMOUNT, 3*AMOUNT..."
+  :motion nil (interactive "*<c><R>")
+  (my/evil-numbers--shift-selection (- (or amount 1)) beg end type t))
+
+(after! evil-numbers
+  ;; Normal: C-a/C-x como no Neovim (contagem e repetição com `.`).
+  (evil-define-key 'normal 'global
+    (kbd "C-a") #'evil-numbers/inc-at-pt
+    (kbd "C-x") #'evil-numbers/dec-at-pt)
+
+  ;; Visual: C-a/C-x e g C-a/g C-x (incremental) por linha.
+  (evil-define-key 'visual 'global
+    (kbd "C-a") #'my/evil-numbers-inc-selection
+    (kbd "C-x") #'my/evil-numbers-dec-selection
+    (kbd "g C-a") #'my/evil-numbers-inc-selection-incremental
+    (kbd "g C-x") #'my/evil-numbers-dec-selection-incremental
+    ;; Atalhos antigos do Doom no modo visual, agora funcionando.
+    (kbd "g=") #'my/evil-numbers-inc-selection-incremental
+    (kbd "g-") #'my/evil-numbers-dec-selection-incremental))
+#+end_src
+
 * Markdown
 This sets the font size for each markdown header level.  Having variable font sizes in a markdown outline makes it visually appealing and more readable.
 ** Headers
