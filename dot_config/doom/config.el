@@ -161,7 +161,7 @@ additional AMOUNT (1x, 2x, 3x...)."
 ;;   SPC m t                 org-todo, SPC m q tags, SPC m o set property
 ;;   SPC n r ...             org-roam commands (see below)
 
-(setq evil-respect-visual-line-mode t) ; j/k move by screen line
+(setq evil-respect-visual-line-mode nil) ; operações de linha usam a linha lógica
 
 (defun my/org-visual-mode--preview-links-h (buf)
   "Preview links in BUF if it is still in visual mode."
@@ -229,13 +229,73 @@ When off, Org is shown raw: no prettification, no previews."
   (let ((visual-line-mode nil))
     (evil-org-end-of-line n)))
 
+(defun my/org-beginning-of-line-logical (&optional n)
+  "Go to the true beginning of the logical line, ignoring visual wrapping."
+  (interactive "p")
+  (let ((visual-line-mode nil)
+        (evil-respect-visual-line-mode nil))
+    (evil-org-beginning-of-line n)))
+
+(defun my/org-insert-line-logical (count)
+  "Insert at the start of the logical Org line, ignoring wrapping for COUNT."
+  (interactive "p")
+  (let ((visual-line-mode nil)
+        (evil-respect-visual-line-mode nil))
+    (evil-org-insert-line count)))
+
+(defun my/org-append-line-logical (count)
+  "Append at the end of the logical Org line, ignoring wrapping for COUNT."
+  (interactive "p")
+  (let ((visual-line-mode nil)
+        (evil-respect-visual-line-mode nil))
+    (evil-org-append-line count)))
+
+;; Alternativas explícitas para operar na linha de tela atual.
+(defun my/org-append-visual-line (count)
+  "Append at the end of the current visual line, ignoring wrapping for COUNT."
+  (interactive "p")
+  (let ((evil-respect-visual-line-mode t))
+    (evil-append-line count)))
+
+(defun my/org-insert-visual-line (count)
+  "Insert at the start of the current visual line, ignoring wrapping for COUNT."
+  (interactive "p")
+  (let ((evil-respect-visual-line-mode t))
+    (evil-insert-line count)))
+
+(defun my/org-change-visual-line ()
+  "Change to the end of the current visual line."
+  (interactive)
+  (let ((evil-respect-visual-line-mode t))
+    (call-interactively #'evil-change-line)))
+
+(defun my/org-delete-visual-line-to-eol ()
+  "Delete to the end of the current visual line."
+  (interactive)
+  (let ((evil-respect-visual-line-mode t))
+    (call-interactively #'evil-delete-line)))
+
 (after! evil-org
   ;; gj/gk = linha de tela (j/k continuam sendo linha lógica).
   (evil-define-key '(normal visual motion) 'evil-org-mode
     (kbd "gj") #'evil-next-visual-line
     (kbd "gk") #'evil-previous-visual-line
+    (kbd "0")  #'my/org-beginning-of-line-logical
     (kbd "$")  #'my/org-end-of-line-logical
+    (kbd "g0") #'evil-beginning-of-visual-line
     (kbd "g$") #'evil-end-of-visual-line)
+
+  ;; A/I no Org (headings, listas e texto) usam a linha lógica inteira.
+  (evil-define-key 'normal 'evil-org-mode
+    (kbd "A") #'my/org-append-line-logical
+    (kbd "I") #'my/org-insert-line-logical)
+
+  ;; Operações explícitas na linha de tela atual.
+  (evil-define-key 'normal 'evil-org-mode
+    (kbd "gA") #'my/org-append-visual-line
+    (kbd "gI") #'my/org-insert-visual-line
+    (kbd "gC") #'my/org-change-visual-line
+    (kbd "gD") #'my/org-delete-visual-line-to-eol)
 
   ;; Em Org, `ip'/`ap' usam o elemento Org, não a noção de parágrafo
   ;; do Emacs (que engole headings e listas sem linha em branco).
@@ -337,13 +397,6 @@ When off, Org is shown raw: no prettification, no previews."
                     (file-relative-name
                      dest (file-name-directory buffer-file-name))))))
 
-(defun my/org-insert-image-clipboard ()
-  "Paste the clipboard image into assets/ and insert a relative link."
-  (interactive)
-  (unless (my/org--note-assets-dir)
-    (user-error "Save the note first so it has an assets directory"))
-  (org-download-clipboard))
-
 (defun my/org-insert-image-screenshot ()
   "Screenshot a screen region into assets/ and insert a relative link."
   (interactive)
@@ -352,9 +405,139 @@ When off, Org is shown raw: no prettification, no previews."
   (org-download-screenshot))
 
 (map! :map org-mode-map
-      "C-c i" #'my/org-insert-image-file
-      "C-c I" #'my/org-insert-image-clipboard
+      "C-c I" #'my/org-insert-image-file
       "C-c s" #'my/org-insert-image-screenshot)
+
+;;; Imagens do clipboard (Wayland: wl-paste; X11: xclip)
+(setq org-image-align 'center)
+
+(defun my/org--clipboard-image-backend ()
+  "Return the clipboard backend to use, or nil when unavailable.
+Prefer `wl-paste' on Wayland, falling back to `xclip' on X11."
+  (cond
+   ((and (or (getenv "WAYLAND_DISPLAY")
+             (equal (getenv "XDG_SESSION_TYPE") "wayland"))
+         (executable-find "wl-paste"))
+    'wl-paste)
+   ((and (getenv "DISPLAY")
+         (executable-find "xclip"))
+    'xclip)))
+
+(defun my/org--clipboard-image-types (backend)
+  "Return clipboard MIME types available through BACKEND."
+  (ignore-errors
+    (mapcar #'string-trim
+            (pcase backend
+              ('wl-paste (process-lines "wl-paste" "--list-types"))
+              ('xclip (process-lines "xclip" "-selection" "clipboard"
+                                     "-t" "TARGETS" "-o"))))))
+
+(defun my/org--clipboard-image-mime (types)
+  "Pick an image MIME type from TYPES, or nil if there is none."
+  (catch 'found
+    (dolist (mime '("image/png" "image/jpeg" "image/gif"
+                    "image/webp" "image/bmp"))
+      (when (member mime types)
+        (throw 'found mime)))
+    (dolist (type types)
+      (when (string-prefix-p "image/" type)
+        (throw 'found type)))))
+
+(defun my/org--clipboard-image-extract (backend mime)
+  "Save clipboard image of MIME using BACKEND to a temp file.
+Return (FILE . IMAGE-TYPE).  Signal `user-error' on failure."
+  (let ((tmp (make-temp-file "org-clipboard-" nil ".img"))
+        success)
+    (unwind-protect
+        (progn
+          (let ((status
+                 (pcase backend
+                   ('wl-paste
+                    (call-process "wl-paste" nil (list :file tmp) nil
+                                  "--no-newline" "--type" mime))
+                   ('xclip
+                    (call-process "xclip" nil (list :file tmp) nil
+                                  "-selection" "clipboard"
+                                  "-t" mime "-o")))))
+            (unless (and (eql status 0)
+                         (file-exists-p tmp)
+                         (> (file-attribute-size (file-attributes tmp)) 0))
+              (user-error "Não foi possível ler a imagem do clipboard"))
+            (let ((type (ignore-errors (image-type-from-file-header tmp))))
+              (unless type
+                (user-error "O clipboard não contém uma imagem válida"))
+              (setq success t)
+              (cons tmp type))))
+      (unless success
+        (ignore-errors (delete-file tmp))))))
+
+(defun my/org--image-type-extension (type)
+  "Return a file extension for image TYPE."
+  (pcase type
+    ('jpeg "jpg")
+    ('png "png")
+    ('gif "gif")
+    ('webp "webp")
+    ('bmp "bmp")
+    ('svg "svg")
+    ('tiff "tiff")
+    (_ "png")))
+
+(defun my/org--clipboard-image-dest (ext)
+  "Return a unique path in images/ beside the current Org file.
+EXT is the image file extension."
+  (unless buffer-file-name
+    (user-error "Salve o arquivo Org antes de colar imagens"))
+  (let* ((dir (expand-file-name "images"
+                                (file-name-directory buffer-file-name)))
+         (_ (make-directory dir t))
+         (base (expand-file-name
+                (format-time-string "clipboard-%Y%m%d-%H%M%S")
+                dir))
+         (candidate (concat base "." ext))
+         (i 1))
+    (while (file-exists-p candidate)
+      (setq candidate (format "%s-%d.%s" base i ext)
+            i (1+ i)))
+    candidate))
+
+(defun my/org--preview-image-link (beg end)
+  "Preview the image link between BEG and END."
+  (cond
+   ((fboundp 'org-link-preview-region)
+    (org-link-preview-region nil nil beg end))
+   ((fboundp 'org-display-inline-images)
+    (org-display-inline-images nil nil beg end))))
+
+(defun my/org-paste-image-from-clipboard ()
+  "Paste an image from the clipboard into images/ and insert its link.
+Uses `wl-paste' on Wayland or `xclip' on X11."
+  (interactive)
+  (unless buffer-file-name
+    (user-error "Salve o arquivo Org antes de colar imagens"))
+  (let* ((backend (my/org--clipboard-image-backend))
+         (mime (and backend
+                    (my/org--clipboard-image-mime
+                     (my/org--clipboard-image-types backend)))))
+    (unless backend
+      (user-error "Instale `wl-paste' (Wayland) ou `xclip' (X11)"))
+    (unless mime
+      (user-error "O clipboard não contém uma imagem válida"))
+    (let* ((extracted (my/org--clipboard-image-extract backend mime))
+           (tmp (car extracted))
+           (ext (my/org--image-type-extension (cdr extracted))))
+      (unwind-protect
+          (let ((dest (my/org--clipboard-image-dest ext)))
+            (copy-file tmp dest nil)
+            (let ((beg (point)))
+              (insert (format "[[file:%s]]\n"
+                              (file-relative-name
+                               dest (file-name-directory buffer-file-name))))
+              (my/org--preview-image-link beg (point))))
+        (ignore-errors (delete-file tmp))))))
+
+(map! :map org-mode-map
+      "C-c i" #'my/org-paste-image-from-clipboard)
 
 (use-package! websocket
   :after org-roam)
