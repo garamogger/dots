@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Per-session user setup that is not a long-running service.
+set -u
+
+mkdir -p \
+  "${XDG_PICTURES_DIR:-$HOME/Pictures}/Wallpapers" \
+  "${XDG_PICTURES_DIR:-$HOME/Pictures}/Screenshots" \
+  "${XDG_STATE_HOME:-$HOME/.local/state}/zsh"
+
+if command -v gsettings >/dev/null 2>&1; then
+  gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' >/dev/null 2>&1 || true
+
+  # Use a single Catppuccin-like GTK theme if present; otherwise stay on Adwaita dark.
+  theme=""
+  if [ -d /usr/share/themes/Mochawaita-mauve ]; then
+    theme="Mochawaita-mauve"
+  else
+    theme="$(find "$HOME/.themes" /usr/share/themes -mindepth 1 -maxdepth 1 -type d 2>/dev/null \
+      | awk -F/ '{print $NF}' | grep -Ei 'mochawaita|catppuccin' | grep -Ei 'dark|mocha' | head -n1 || true)"
+  fi
+  [ -n "$theme" ] && gsettings set org.gnome.desktop.interface gtk-theme "$theme" >/dev/null 2>&1 || true
+  if [ -d /usr/share/icons/Mochawaita ]; then
+    gsettings set org.gnome.desktop.interface icon-theme 'Mochawaita' >/dev/null 2>&1 || true
+  fi
+fi
+
+if command -v fc-list >/dev/null 2>&1 && fc-list 2>/dev/null | grep -qi 'JetBrainsMono Nerd Font'; then
+  gsettings set org.gnome.desktop.interface font-name 'JetBrainsMono Nerd Font 11' >/dev/null 2>&1 || true
+  gsettings set org.gnome.desktop.interface monospace-font-name 'JetBrainsMono Nerd Font 11' >/dev/null 2>&1 || true
+fi

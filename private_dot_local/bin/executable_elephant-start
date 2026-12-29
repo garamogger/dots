@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Start Elephant once per graphical session with the user's Hyprland environment.
+set -u
+pgrep -x elephant >/dev/null 2>&1 && exit 0
+command -v elephant >/dev/null 2>&1 || exit 0
+mkdir -p "${XDG_STATE_HOME:-$HOME/.local/state}"
+exec elephant >>"${XDG_STATE_HOME:-$HOME/.local/state}/elephant.log" 2>&1

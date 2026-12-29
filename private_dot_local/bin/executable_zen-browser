@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# User-local Zen Browser launcher (installed under ~/.local/share/zen-browser-bin).
+export TZ=America/Sao_Paulo
+if [ -x "$HOME/.local/share/zen-browser-bin/zen-bin" ]; then
+  exec "$HOME/.local/share/zen-browser-bin/zen-bin" "$@"
+fi
+exec /usr/bin/zen-browser "$@"

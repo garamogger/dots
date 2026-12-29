@@ -1,146 +1,152 @@
-@import '../../.cache/wal/colors-waybar.css';
+@import url("../../.cache/matugen/colors.css");
 
-/* 全局设置 */
 * {
-  font-family: "JetBrainsMono Nerd Font", "Font Awesome 6 Free", "Font Awesome 6 Free Solid";
-  font-weight: bold;
-  font-size: 10px;
-  color: #dcdfe1;
+  font-family: "JetBrainsMono Nerd Font";
+  font-weight: 600;
+  font-size: 11px;
+  color: @text;
+  min-height: 0;
 }
 
-/* 透明 Waybar 背景 */
 #waybar {
-  background-color: rgba(0, 0, 0, 0);
+  background: transparent;
   border: none;
   box-shadow: none;
 }
 
-/* 所有模块统一风格 */
 #workspaces,
 #window,
-#tray {
-  /*background-color: rgba(29,31,46, 0.95);*/
-  background-color: @background;
-
-  padding: 2px 4px;
-  /* 保持内部间距 */
-  margin-top: 6px;
-  /* 外部间距增加 */
-  margin-left: 6px;
-  /* 外部间距增加 */
-  margin-right: 6px;
-  /* 外部间距增加 */
-  border-radius: 10px;
-  border-width: 0px;
-}
-
 #clock,
-#custom-power {
-  background-color: @background;
-  margin-top: 6px;
-  /* 与屏幕顶部留出距离 */
-  margin-right: 6px;
-  /*margin-bottom: 4px;*/
-  padding: 4px 2px;
-  /* 保持内部间距 */
-  border-radius: 0 10px 10px 0;
-  border-width: 0px;
-}
-
+#cpu,
+#memory,
+#custom-temperature,
 #network,
-#custom-lock {
-  background-color: @background;
-  margin-top: 6px;
-  /* 与屏幕顶部留出距离 */
-  margin-left: 6px;
-  /*margin-bottom: 4px;*/
-  padding: 4px 2px;
-  /* 保持内部间距 */
-  border-radius: 10px 0 0 10px;
-  border-width: 0px;
-}
-
-#power-profiles-daemon {
-  background-color: @background;
-  margin-top: 6px;
-  /* 与屏幕顶部留出距离 */
-  /*margin-bottom: 4px;*/
-  padding: 4px 5px;
-  /* 保持内部间距 */
-  border-width: 0px;
-}
-
-#custom-reboot,
 #bluetooth,
-#battery,
 #pulseaudio,
 #backlight,
-#custom-temperature,
-#memory,
-#cpu {
-  background-color: @background;
-  margin-top: 6px;
-  /* 与屏幕顶部留出距离 */
-  /*margin-bottom: 4px;*/
-  padding: 3px 2px;
-  /* 保持内部间距 */
-  border-width: 0px;
-}
-
-#custom-temperature.critical,
-#pulseaudio.muted {
-  color: #FF0000;
-  padding-top: 0;
-}
-
-/* 鼠标悬停变亮一点 */
-#power-profiles-daemon:hover,
-#bluetooth:hover,
-#network:hover,
-/*#tray:hover,*/
-#backlight:hover,
-#battery:hover,
-#pulseaudio:hover,
-#custom-temperature:hover,
-#memory:hover,
-#cpu:hover,
-#clock:hover,
-#custom-lock:hover,
-#custom-reboot:hover,
-#custom-power:hover,
-/*#workspaces:hover,*/
-#window:hover {
-  background-color: rgba(70, 75, 90, 0.9);
-}
-
-/* 工作区激活状态高亮 */
-#workspaces button:hover {
-  background-color: rgba(97, 175, 239, 0.2);
-  padding: 0px 4px;
-  margin: 0 2px;
+#power-profiles-daemon,
+#battery,
+#mpris,
+#tray,
+#custom-notification,
+#custom-power {
+  background-color: @base;
+  border: 1px solid @surface0;
   border-radius: 10px;
+  margin: 6px 3px 0 3px;
+  padding: 2px 9px;
+  transition: background-color 150ms ease;
 }
 
-#workspaces button.active {
-  /* background-color: #61afef; */
-  /* 蓝色高亮 */
-  color: #ffffff;
-  padding: 0px 8px;
-  margin: 0 2px;
-  border-radius: 10px;
-}
-
-/* 未激活工作区按钮 */
-#workspaces button {
-  background: transparent;
-  border: none;
-  color: #888888;
-  padding: 0px 8px;
-  margin: 0 2px;
-  font-weight: bold;
+#workspaces {
+  margin-left: 8px;
+  padding: 2px 5px;
 }
 
 #window {
-  font-weight: 300;
-  font-style: italic;
+  color: @subtext1;
+  font-weight: 500;
+  padding: 2px 11px;
+}
+
+#custom-power {
+  margin-right: 8px;
+  color: @red;
+}
+
+#clock {
+  color: @text;
+  padding: 2px 12px;
+}
+
+#custom-temperature {
+  color: @peach;
+}
+
+#cpu,
+#memory {
+  color: @subtext1;
+}
+
+#battery {
+  color: @green;
+}
+
+#battery.charging,
+#battery.plugged {
+  color: @green;
+}
+
+#battery.warning {
+  color: @yellow;
+}
+
+#battery.critical,
+#battery.urgent {
+  color: @red;
+}
+
+#pulseaudio.muted,
+#bluetooth.disabled,
+#bluetooth.off,
+#network.disconnected {
+  color: @overlay1;
+}
+
+#custom-notification.dnd-none,
+#custom-notification.dnd-notification,
+#custom-notification.dnd-inhibited-none {
+  color: @yellow;
+}
+
+#custom-notification.notification,
+#custom-notification.inhibited-notification {
+  color: @accent;
+}
+
+#custom-temperature.critical {
+  color: @red;
+}
+
+#cpu:hover,
+#memory:hover,
+#custom-temperature:hover,
+#network:hover,
+#bluetooth:hover,
+#pulseaudio:hover,
+#backlight:hover,
+#power-profiles-daemon:hover,
+#battery:hover,
+#mpris:hover,
+#tray:hover,
+#custom-notification:hover,
+#clock:hover,
+#custom-power:hover {
+  background-color: @surface0;
+  border-color: @accent;
+}
+
+#workspaces button {
+  background: transparent;
+  color: @overlay1;
+  border: none;
+  border-radius: 7px;
+  padding: 0 6px;
+  margin: 0 1px;
+  box-shadow: none;
+}
+
+#workspaces button:hover {
+  background: @surface0;
+  color: @text;
+}
+
+#workspaces button.active {
+  background: @surface0;
+  color: @accent;
+  box-shadow: inset 0 0 0 1px @accent;
+}
+
+#workspaces button.urgent {
+  color: @red;
 }

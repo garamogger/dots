@@ -1,0 +1,158 @@
+name = "keybindings"
+name_pretty = "Keybindings"
+description = "Searchable list of Acer shortcuts and Vim navigation"
+icon = "input-keyboard"
+action = "true"
+fixed_order = true
+hide_from_providerlist = false
+keywords = ["shortcuts", "keys", "help", "atalhos"]
+
+[[entries]]
+text = "Alt + Space"
+subtext = "Application launcher, commands, calculator, clipboard"
+keywords = ["launcher", "walker"]
+
+[[entries]]
+text = "Super + S"
+subtext = "System Control (audio, network, Bluetooth, power, display, notifications)"
+
+[[entries]]
+text = "Super + Shift + A"
+subtext = "Audio control: output/input devices, volume and mute"
+
+[[entries]]
+text = "Super + D"
+subtext = "Displays: monitor modes, scale, position, rotation, mirroring"
+
+[[entries]]
+text = "Super + N"
+subtext = "Open/close SwayNC notification center"
+
+[[entries]]
+text = "Super + Shift + N"
+subtext = "Toggle Do Not Disturb"
+
+[[entries]]
+text = "Super + Ctrl + N"
+subtext = "Clear all notifications"
+
+[[entries]]
+text = "Ctrl + Alt + C"
+subtext = "Clipboard history (text and images)"
+
+[[entries]]
+text = "Super + ."
+subtext = "Emoji and symbol picker"
+
+[[entries]]
+text = "Super + Shift + W"
+subtext = "Wallpaper selector and Matugen theme regeneration"
+
+[[entries]]
+text = "Super + P"
+subtext = "Power menu"
+
+[[entries]]
+text = "Super + /"
+subtext = "This searchable keybinding help"
+
+[[entries]]
+text = "Super + Alt + L"
+subtext = "Lock screen (hyprlock)"
+
+[[entries]]
+text = "Super + Shift + B"
+subtext = "Hide/show Waybar"
+
+[[entries]]
+text = "Print"
+subtext = "Region screenshot with grim + slurp (saved and copied)"
+
+[[entries]]
+text = "Super + Return"
+subtext = "Open Ghostty terminal"
+
+[[entries]]
+text = "Super + E"
+subtext = "Open Doom Emacs"
+
+[[entries]]
+text = "Super + W"
+subtext = "Open Zen Browser"
+
+[[entries]]
+text = "Super + M"
+subtext = "Open cliamp music player"
+
+[[entries]]
+text = "Super + Y"
+subtext = "Open Yazi file manager"
+
+[[entries]]
+text = "Super + R"
+subtext = "Open Newsboat"
+
+[[entries]]
+text = "Super + Q"
+subtext = "Close focused window"
+keywords = ["kill"]
+
+[[entries]]
+text = "Super + Shift + Q"
+subtext = "Exit Hyprland session"
+
+[[entries]]
+text = "Super + Shift + C"
+subtext = "Reload Hyprland configuration"
+
+[[entries]]
+text = "Super + H / J / K / L"
+subtext = "Focus window left / down / up / right"
+
+[[entries]]
+text = "Super + Shift + H / J / K / L"
+subtext = "Move window left / down / up / right"
+
+[[entries]]
+text = "Super + Ctrl + H / J / K / L"
+subtext = "Resize window"
+
+[[entries]]
+text = "Super + 1 … 0, -, ="
+subtext = "Switch workspace 1–12"
+
+[[entries]]
+text = "Super + Shift + 1 … 0, -, ="
+subtext = "Move window to workspace 1–12"
+
+[[entries]]
+text = "Super + F"
+subtext = "Toggle fullscreen"
+
+[[entries]]
+text = "Super + Shift + Space"
+subtext = "Toggle floating"
+
+[[entries]]
+text = "Super + V"
+subtext = "Toggle split orientation"
+
+[[entries]]
+text = "Super + T"
+subtext = "Toggle group (tabbed)"
+
+[[entries]]
+text = "Super + A"
+subtext = "Change active window in group"
+
+[[entries]]
+text = "Media keys"
+subtext = "Volume, microphone mute, brightness, media playback"
+
+[[entries]]
+text = "Walker navigation"
+subtext = "C-j/C-k next/previous · C-h/C-l back/enter · Enter confirm · Esc close"
+
+[[entries]]
+text = "SwayNC navigation"
+subtext = "C-j/C-k notifications · C-l/Enter action · C-h/Esc close · Shift+D DND"

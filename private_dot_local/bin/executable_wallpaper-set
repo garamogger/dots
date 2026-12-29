@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+# Manage the Acer wallpaper: swaybg + Matugen + Hyprlock background.
+set -u
+
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}"
+STATE="$STATE_DIR/wallpaper"
+CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/matugen"
+BG="$CACHE/hyprlock-background.conf"
+WALLPAPER_DIR="${XDG_PICTURES_DIR:-$HOME/Pictures}/Wallpapers"
+
+mkdir -p "$STATE_DIR" "$CACHE" "$WALLPAPER_DIR"
+
+write_lock_bg() {
+  local path="${1:-}"
+  mkdir -p "$CACHE"
+  if [ -n "$path" ] && [ -r "$path" ]; then
+    cat >"$BG" <<EOF
+background {
+    monitor =
+    path = $path
+    blur_passes = 2
+    contrast = 1
+    brightness = 0.55
+    vibrancy = 0.2
+    vibrancy_darkness = 0.2
+}
+EOF
+  else
+    cat >"$BG" <<'EOF'
+background {
+    monitor =
+    color = rgba(30, 30, 46, 1)
+}
+EOF
+  fi
+}
+
+restart_swaybg() {
+  local path="${1:-}"
+  pkill -x swaybg 2>/dev/null || true
+  if command -v swaybg >/dev/null 2>&1; then
+    if [ -n "$path" ] && [ -r "$path" ]; then
+      nohup swaybg -i "$path" -m fill >/dev/null 2>&1 &
+    else
+      nohup swaybg -c '#1e1e2e' >/dev/null 2>&1 &
+    fi
+    disown 2>/dev/null || true
+  fi
+}
+
+solid() {
+  rm -f "$STATE"
+  restart_swaybg ""
+  write_lock_bg ""
+  if [ -x "$HOME/.local/bin/theme-apply" ]; then
+    "$HOME/.local/bin/theme-apply" --default >/dev/null 2>&1 || true
+  fi
+}
+
+set_wallpaper() {
+  local path="${1:-}" abs
+  if [ ! -r "$path" ]; then
+    printf 'Wallpaper not readable: %s\n' "$path" >&2
+    exit 1
+  fi
+  case "$path" in
+    /*) abs="$path" ;;
+    *) abs="$PWD/$path" ;;
+  esac
+  printf '%s\n' "$abs" >"$STATE"
+  restart_swaybg "$abs"
+  write_lock_bg "$abs"
+  if [ -x "$HOME/.local/bin/theme-apply" ]; then
+    "$HOME/.local/bin/theme-apply" image "$abs" >/dev/null 2>&1 || true
+  fi
+}
+
+restore() {
+  local path=""
+  if [ -s "$STATE" ]; then
+    IFS= read -r path <"$STATE" || true
+  fi
+  if [ -n "$path" ] && [ -r "$path" ]; then
+    restart_swaybg "$path"
+    write_lock_bg "$path"
+    if [ ! -r "$CACHE/colors.css" ] && [ -x "$HOME/.local/bin/theme-apply" ]; then
+      "$HOME/.local/bin/theme-apply" image "$path" >/dev/null 2>&1 || true
+    fi
+  else
+    restart_swaybg ""
+    write_lock_bg ""
+    if [ ! -r "$CACHE/colors.css" ] && [ -x "$HOME/.local/bin/theme-apply" ]; then
+      "$HOME/.local/bin/theme-apply" --default >/dev/null 2>&1 || true
+    fi
+  fi
+}
+
+case "${1:-restore}" in
+  restore) restore ;;
+  solid) solid ;;
+  set)
+    set_wallpaper "${2:-}"
+    ;;
+  current)
+    [ -s "$STATE" ] && cat "$STATE" || true
+    ;;
+  *)
+    printf 'Usage: %s [restore|solid|set <file>|current]\n' "$0" >&2
+    exit 2
+    ;;
+esac

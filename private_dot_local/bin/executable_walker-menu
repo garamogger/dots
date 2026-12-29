@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Toggle Walker (and its persistent service) or open a specific provider.
+set -u
+
+WALKER_BIN="$(command -v walker 2>/dev/null || true)"
+if [ -z "$WALKER_BIN" ]; then
+  command -v notify-send >/dev/null 2>&1 && notify-send -u normal "Walker" "walker is not installed"
+  printf 'walker not found in PATH\n' >&2
+  exit 1
+fi
+
+SOCK="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/walker/walker.sock"
+
+walker_visible() {
+  command -v hyprctl >/dev/null 2>&1 && hyprctl layers 2>/dev/null | grep -q 'namespace: walker'
+}
+
+if [ "${1:-}" = "--reopen" ]; then
+  provider="${2:-}"
+  sleep 0.15
+  if [ -n "$provider" ]; then
+    exec "$WALKER_BIN" --provider "$provider"
+  else
+    exec "$WALKER_BIN"
+  fi
+fi
+
+provider="${1:-}"
+
+# Persistent service: show/hide by checking Hyprland layer visibility.
+if [ -S "$SOCK" ] && pgrep -f '^walker --gapplication-service$' >/dev/null 2>&1; then
+  if walker_visible; then
+    exec "$WALKER_BIN" --close
+  fi
+  if [ -n "$provider" ]; then
+    exec "$WALKER_BIN" --provider "$provider"
+  else
+    exec "$WALKER_BIN"
+  fi
+fi
+
+# Fallback when the service is not running yet.
+if pgrep -x walker >/dev/null 2>&1; then
+  exec "$WALKER_BIN" --close
+fi
+if [ -n "$provider" ]; then
+  exec "$WALKER_BIN" --provider "$provider"
+else
+  exec "$WALKER_BIN"
+fi

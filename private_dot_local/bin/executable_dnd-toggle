@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Toggle SwayNC Do Not Disturb and show its state as an OSD.
+set -u
+if ! command -v swaync-client >/dev/null 2>&1; then
+  exit 1
+fi
+swaync-client -d -sw >/dev/null 2>&1 || exit 1
+state=$(swaync-client -D -sw 2>/dev/null || true)
+if [ "$state" = "true" ]; then
+  message="Do Not Disturb: On"
+  icon="notifications-disabled-symbolic"
+else
+  message="Do Not Disturb: Off"
+  icon="preferences-system-notifications-symbolic"
+fi
+if [ -x "$HOME/.local/bin/swayosd-notify" ]; then
+  "$HOME/.local/bin/swayosd-notify" "$message" "$icon" 1600
+fi

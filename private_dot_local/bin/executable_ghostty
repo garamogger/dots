@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Session-aware Ghostty launcher: GTK's simple IM restores dead keys.
+export GTK_IM_MODULE=simple
+export TZ=America/Sao_Paulo
+exec /usr/bin/ghostty "$@"

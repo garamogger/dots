@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Start the SwayOSD server once per graphical session.
+set -u
+pgrep -x swayosd-server >/dev/null 2>&1 && exit 0
+command -v swayosd-server >/dev/null 2>&1 || exit 0
+mkdir -p "${XDG_STATE_HOME:-$HOME/.local/state}"
+exec swayosd-server >>"${XDG_STATE_HOME:-$HOME/.local/state}/swayosd.log" 2>&1

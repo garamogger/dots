@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Regional screenshot with grim + slurp; annotate with satty, save and copy.
+set -u
+dir="${XDG_PICTURES_DIR:-$HOME/Pictures}/Screenshots"
+mkdir -p "$dir"
+file="$dir/$(date '+%Y-%m-%d_%H-%M-%S').png"
+if ! command -v grim >/dev/null 2>&1 || ! command -v slurp >/dev/null 2>&1; then
+  command -v notify-send >/dev/null 2>&1 && notify-send -u normal "Screenshot" "grim/slurp not installed"
+  exit 1
+fi
+geometry="$(slurp 2>/dev/null)" || exit 0
+[ -n "$geometry" ] || exit 0
+
+raw="${XDG_RUNTIME_DIR:-/tmp}/acer-screenshot-$$.png"
+grim -g "$geometry" "$raw" || exit 1
+
+if command -v satty >/dev/null 2>&1; then
+  satty \
+    --filename "$raw" \
+    --output-filename "$file" \
+    --copy-command wl-copy \
+    --actions-on-enter save-to-clipboard \
+    --save-after-copy \
+    --actions-on-escape exit \
+    --early-exit all >/dev/null 2>&1 || true
+  if [ -f "$file" ]; then
+    command -v notify-send >/dev/null 2>&1 && notify-send -a "Screenshot" "Saved" "$file" || true
+  fi
+  rm -f "$raw"
+else
+  mv "$raw" "$file"
+  command -v wl-copy >/dev/null 2>&1 && wl-copy <"$file" || true
+  command -v notify-send >/dev/null 2>&1 && notify-send -a "Screenshot" "Saved" "$file" || true
+fi

@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# System Control CLI: entries for Walker, actions for menus/Waybar/terminal.
+set -u
+
+LIB="$HOME/.local/lib/system-control/backends.sh"
+# shellcheck disable=SC1090
+[ -r "$LIB" ] && . "$LIB"
+
+usage() {
+  cat <<'EOF'
+Usage:
+  system-control entries <audio|network|bluetooth|power|display|displays|notifications|wallpaper>
+  system-control action  <section> <action-key>
+  system-control menu    [system|<section>]
+EOF
+}
+
+valid_section() {
+  case "$1" in
+    audio|network|bluetooth|power|display|displays|notifications|wallpaper) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+cmd="${1:-}"
+shift || true
+
+case "$cmd" in
+  entries)
+    section="${1:-}"
+    valid_section "$section" || { usage >&2; exit 2; }
+    "sc_${section}_entries"
+    ;;
+  action)
+    section="${1:-}"
+    key="${2:-}"
+    valid_section "$section" || { usage >&2; exit 2; }
+    [ -n "$key" ] || { usage >&2; exit 2; }
+    if [ "$key" = "noop" ]; then
+      exit 0
+    fi
+    rc=0
+    "sc_${section}_action" "$key" || rc=$?
+    if [ "$rc" -eq 0 ] && [ -n "${SC_REOPEN:-}" ] && [ -z "${SC_NO_REOPEN:-}" ]; then
+      (
+        sleep 0.15
+        "$HOME/.local/bin/walker-menu" --reopen "menus:${SC_REOPEN}" >/dev/null 2>&1
+      ) &
+    fi
+    exit "$rc"
+    ;;
+  menu)
+    section="${1:-system}"
+    exec "$HOME/.local/bin/walker-menu" "menus:${section}"
+    ;;
+  help|-h|--help)
+    usage
+    ;;
+  *)
+    usage >&2
+    exit 2
+    ;;
+esac

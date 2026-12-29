@@ -1,4 +1,10 @@
--- Theme configuration: catppuccin mocha only for now
+-- Theme configuration: Catppuccin Mocha base; Matugen may override accents only.
+local overrides = {}
+local ok, accents = pcall(require, "matugen_colors")
+if ok and type(accents) == "table" then
+  overrides = accents
+end
+
 return {
   {
     "catppuccin/nvim",
@@ -7,6 +13,9 @@ return {
     config = function()
       require("catppuccin").setup({
         flavour = "mocha", -- latte, frappe, macchiato, mocha
+        color_overrides = {
+          mocha = overrides,
+        },
         background = {
           light = "latte",
           dark = "mocha",

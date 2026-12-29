@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# Waybar temperature module: CPU and GPU (when available), detected dynamically.
+set -u
+
+cpu=""
+gpu=""
+
+read_cpu() {
+  local f zone name value
+
+  if command -v sensors >/dev/null 2>&1; then
+    value=$(sensors 2>/dev/null | awk '
+      /Package id 0:/ { gsub(/[^0-9.]/, "", $4); print int($4); exit }
+      /Tctl:/ { gsub(/[^0-9.]/, "", $2); print int($2); exit }
+      /Tdie:/ { gsub(/[^0-9.]/, "", $2); print int($2); exit }
+      /Core 0:/ { gsub(/[^0-9.]/, "", $3); print int($3); exit }
+    ')
+    [ -n "$value" ] && { printf '%s' "$value"; return; }
+  fi
+
+  for f in /sys/class/hwmon/hwmon*/temp*_input /sys/class/thermal/thermal_zone*/temp; do
+    [ -r "$f" ] || continue
+    case "$f" in
+      *thermal_zone*)
+        name=$(cat "${f%temp}"type 2>/dev/null)
+        case "$name" in
+          x86_pkg_temp|acpitz|cpu-thermal|soc_thermal) ;;
+          *) continue ;;
+        esac
+        ;;
+      *)
+        name=$(cat "${f%temp*_input}name" 2>/dev/null)
+        case "$name" in
+          coretemp|k10temp|zenpower|cpu_thermal) ;;
+          *) continue ;;
+        esac
+        ;;
+    esac
+    value=$(cat "$f" 2>/dev/null) || continue
+    [ "$value" -gt 1000 ] 2>/dev/null && value=$((value / 1000))
+    printf '%s' "$value"
+    return
+  done
+}
+
+read_gpu() {
+  local value
+  if command -v nvidia-smi >/dev/null 2>&1; then
+    value=$(nvidia-smi --query-gpu=temperature.gpu --format=csv,noheader,nounits 2>/dev/null | head -n1 | tr -d ' ')
+    [ -n "$value" ] && { printf '%s' "$value"; return; }
+  fi
+  for f in /sys/class/hwmon/hwmon*/temp1_input; do
+    [ -r "$f" ] || continue
+    name=$(cat "${f%temp1_input}name" 2>/dev/null)
+    case "$name" in
+      amdgpu|radeon|nouveau|nvidia) ;;
+      *) continue ;;
+    esac
+    value=$(cat "$f" 2>/dev/null) || continue
+    [ "$value" -gt 1000 ] 2>/dev/null && value=$((value / 1000))
+    printf '%s' "$value"
+    return
+  done
+}
+
+cpu=$(read_cpu)
+gpu=$(read_gpu)
+
+out=""
+[ -n "$cpu" ] && out="CPU ${cpu}°C"
+[ -n "$gpu" ] && out="${out:+$out  }GPU ${gpu}°C"
+[ -n "$out" ] || out="temp n/a"
+printf '%s\n' "$out"

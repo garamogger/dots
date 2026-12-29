@@ -1,0 +1,220 @@
+# Walker — Acer launcher
+force_keyboard_focus = false
+close_when_open = true
+click_to_close = true
+as_window = false
+single_click_activation = true
+selection_wrap = true
+global_argument_delimiter = "#"
+exact_search_prefix = "'"
+theme = "catppuccin-matugen"
+disable_mouse = false
+debug = false
+page_jump_items = 10
+hide_quick_activation = false
+hide_action_hints = false
+hide_action_hints_dmenu = true
+hide_return_action = false
+keybind_symbols = true
+resume_last_query = false
+actions_as_menu = false
+autoplay_videos = false
+ext_background_effect_blur = true
+blur_corner_radius = 18
+
+[shell]
+exclusive_zone = -1
+layer = "overlay"
+anchor_top = true
+anchor_bottom = true
+anchor_left = true
+anchor_right = true
+
+[columns]
+"symbols" = 3
+
+[placeholders]
+"default" = { input = "Search", list = "No results" }
+"symbols" = { input = "Emoji or symbol", list = "No symbols" }
+"clipboard" = { input = "Clipboard history", list = "Clipboard is empty" }
+"files" = { input = "Find files", list = "No files" }
+"menus:system" = { input = "System Control", list = "No actions" }
+"menus:audio" = { input = "Audio", list = "No audio controls" }
+"menus:network" = { input = "Network", list = "No network controls" }
+"menus:bluetooth" = { input = "Bluetooth", list = "No Bluetooth devices" }
+"menus:power" = { input = "Power", list = "No power actions" }
+"menus:display" = { input = "Display", list = "No display controls" }
+"menus:notifications" = { input = "Notifications", list = "No notification actions" }
+"menus:wallpaper" = { input = "Wallpaper", list = "No wallpapers" }
+"menus:keybindings" = { input = "Search shortcuts", list = "No matching shortcuts" }
+"menus:displays" = { input = "Display settings", list = "No displays" }
+
+[keybinds]
+close = ["Escape"]
+next = ["Down", "ctrl j"]
+previous = ["Up", "ctrl k"]
+left = ["Left", "ctrl h"]
+right = ["Right", "ctrl l"]
+down = ["Down", "ctrl j"]
+up = ["Up", "ctrl k"]
+toggle_exact = ["ctrl e"]
+resume_last_query = ["ctrl r"]
+quick_activate = ["F1", "F2", "F3", "F4"]
+page_down = ["Page_Down"]
+page_up = ["Page_Up"]
+show_actions = ["alt j"]
+
+[providers]
+default = [
+  "desktopapplications",
+  "calc",
+  "runner",
+]
+empty = ["desktopapplications"]
+ignore_preview = []
+max_results = 50
+
+[[providers.prefixes]]
+prefix = ";"
+provider = "providerlist"
+
+[[providers.prefixes]]
+prefix = ">"
+provider = "runner"
+
+[[providers.prefixes]]
+prefix = "/"
+provider = "files"
+
+[[providers.prefixes]]
+prefix = "."
+provider = "symbols"
+
+[[providers.prefixes]]
+prefix = "="
+provider = "calc"
+
+[[providers.prefixes]]
+prefix = ":"
+provider = "clipboard"
+
+[providers.clipboard]
+time_format = "relative"
+
+[providers.actions]
+fallback = [
+  { action = "menus:parent", label = "back", bind = "ctrl h", after = "Nothing" },
+]
+
+"menus:system" = [
+  { action = "menus:open", label = "open", bind = "Return", after = "Nothing" },
+  { action = "menus:open", label = "open", bind = "ctrl l", after = "Nothing" },
+]
+
+"menus:audio" = [
+  { action = "menus:default", label = "run", bind = "Return", after = "Close" },
+  { action = "menus:default", label = "run", bind = "ctrl l", after = "Close" },
+]
+
+"menus:network" = [
+  { action = "menus:default", label = "run", bind = "Return", after = "Close" },
+  { action = "menus:default", label = "run", bind = "ctrl l", after = "Close" },
+]
+
+"menus:bluetooth" = [
+  { action = "menus:default", label = "run", bind = "Return", after = "Close" },
+  { action = "menus:default", label = "run", bind = "ctrl l", after = "Close" },
+]
+
+"menus:power" = [
+  { action = "menus:default", label = "run", bind = "Return", after = "Close" },
+  { action = "menus:default", label = "run", bind = "ctrl l", after = "Close" },
+]
+
+"menus:display" = [
+  { action = "menus:default", label = "run", bind = "Return", after = "Close" },
+  { action = "menus:default", label = "run", bind = "ctrl l", after = "Close" },
+]
+
+"menus:notifications" = [
+  { action = "menus:default", label = "run", bind = "Return", after = "Close" },
+  { action = "menus:default", label = "run", bind = "ctrl l", after = "Close" },
+]
+
+"menus:wallpaper" = [
+  { action = "menus:default", label = "run", bind = "Return", after = "Close" },
+  { action = "menus:default", label = "run", bind = "ctrl l", after = "Close" },
+]
+
+"menus:keybindings" = [
+  { action = "menus:default", label = "run", bind = "Return", after = "Close" },
+  { action = "menus:default", label = "run", bind = "ctrl l", after = "Close" },
+]
+
+"menus:displays" = [
+  { action = "menus:default", label = "run", bind = "Return", after = "Close" },
+  { action = "menus:default", label = "run", bind = "ctrl l", after = "Close" },
+]
+
+desktopapplications = [
+  { action = "start", default = true, bind = "Return" },
+  { action = "start:keep", label = "open+next", bind = "shift Return", after = "KeepOpen" },
+  { action = "new_instance", label = "new instance", bind = "ctrl Return" },
+  { action = "new_instance:keep", label = "new+next", bind = "ctrl alt Return", after = "KeepOpen" },
+  { action = "pin", bind = "ctrl p", after = "AsyncReload" },
+  { action = "unpin", bind = "ctrl p", after = "AsyncReload" },
+  { action = "edit", bind = "ctrl e" },
+]
+
+runner = [
+  { action = "run", default = true, bind = "Return" },
+  { action = "runterminal", label = "run in Ghostty", bind = "shift Return" },
+]
+
+calc = [
+  { action = "copy", default = true, bind = "Return" },
+  { action = "delete", bind = "ctrl d", after = "AsyncReload" },
+  { action = "delete_all", bind = "ctrl shift d", after = "AsyncReload" },
+  { action = "save", bind = "ctrl s", after = "AsyncClearReload" },
+]
+
+clipboard = [
+  { action = "copy", default = true, bind = "Return" },
+  { action = "remove", bind = "ctrl d", after = "SimpleDelete" },
+  { action = "remove_all", label = "clear", bind = "ctrl shift d", after = "AsyncClearReload" },
+  { action = "pin", bind = "ctrl p", after = "AsyncReload" },
+  { action = "unpin", bind = "ctrl p", after = "AsyncReload" },
+  { action = "show_text_only", label = "text only", bind = "ctrl t", after = "AsyncReload" },
+  { action = "show_images_only", label = "images only", bind = "ctrl i", after = "AsyncReload" },
+  { action = "show_combined", label = "show all", bind = "ctrl a", after = "AsyncReload" },
+  { action = "edit", bind = "ctrl o" },
+]
+
+symbols = [
+  { action = "run_cmd", label = "select", default = true, bind = "Return" },
+]
+
+files = [
+  { action = "open", default = true, bind = "Return" },
+  { action = "opendir", label = "open dir", bind = "ctrl Return" },
+  { action = "copypath", label = "copy path", bind = "ctrl shift c" },
+  { action = "copyfile", label = "copy file", bind = "ctrl c" },
+  { action = "refresh_index", label = "reload", bind = "ctrl r", after = "AsyncReload" },
+]
+
+bluetooth = [
+  { action = "find", bind = "ctrl f", after = "AsyncClearReload" },
+  { action = "pair", bind = "Return", after = "AsyncReload" },
+  { action = "connect", default = true, bind = "Return", after = "AsyncReload" },
+  { action = "disconnect", default = true, bind = "Return", after = "AsyncReload" },
+  { action = "power_on", label = "power on", bind = "ctrl e", after = "AsyncReload" },
+  { action = "power_off", label = "power off", bind = "ctrl e", after = "AsyncReload" },
+]
+
+wireplumber = [
+  { action = "increase_volume", label = "+volume", bind = "ctrl y", after = "Nothing" },
+  { action = "decrease_volume", label = "-volume", bind = "ctrl n", after = "Nothing" },
+  { action = "mute", bind = "ctrl m", after = "Nothing" },
+  { action = "unmute", bind = "ctrl m", after = "Nothing" },
+  { action = "set_default_device", label = "set default", bind = "ctrl d", after = "Nothing" },
+]

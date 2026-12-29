@@ -1,4 +1,3 @@
-
 {
   "layer": "top",
   "position": "top",
@@ -6,162 +5,176 @@
   "spacing": 0,
   "modules-left": [
     "hyprland/workspaces",
-    "custom/lock",
-    "custom/reboot",
-    "custom/power"
+    "hyprland/window"
   ],
-  "modules-center": ["hyprland/window"],
+  "modules-center": [
+    "cpu",
+    "memory",
+    "custom/temperature",
+    "clock"
+  ],
   "modules-right": [
     "network",
-    "battery",
     "bluetooth",
     "pulseaudio",
     "backlight",
-    "custom/temperature",
-    "memory",
-    "cpu",
     "power-profiles-daemon",
-    "clock",
-    "tray"
+    "battery",
+    "mpris",
+    "tray",
+    "custom/notification",
+    "custom/power"
   ],
   "hyprland/workspaces": {
     "disable-scroll": true,
     "all-outputs": true,
-    "format": "{name} {icon}",
+    "format": "{name}",
     "on-click": "activate",
     "format-icons": {
       "urgent": "",
       "active": "",
-      "default": ""
+      "default": ""
     }
   },
-  "custom/lock": {
-  "format": "<span >  </span>",
-  "on-click": "hyprlock",
-  "tooltip": true,
-  "tooltip-format": "Lock Screen"
+  "hyprland/window": {
+    "format": "{title}",
+    "max-length": 55,
+    "separate-outputs": true,
+    "rewrite": {
+      "": "No focused window"
+    }
   },
-  "custom/reboot": {
-    "format": "<span >  </span>",
-    "on-click": "systemctl reboot",
+  "clock": {
+    "interval": 1,
+    "format": "󰥔 {:%H:%M:%S}",
     "tooltip": true,
-    "tooltip-format": "Reboot"
+    "tooltip-format": "{:%A, %d %B %Y}"
   },
-  "custom/power": {
-    "format": "<span >  </span>",
-    "on-click": "systemctl poweroff",
+  "cpu": {
+    "interval": 2,
+    "format": "󰍛 {usage}%",
     "tooltip": true,
-    "tooltip-format": "Power Off"
+    "tooltip-format": "CPU usage: {usage}%"
+  },
+  "memory": {
+    "interval": 3,
+    "format": "󰘚 {used:0.1f}/{total:0.1f} GB",
+    "tooltip": true,
+    "tooltip-format": "RAM: {used:0.2f} GiB used / {total:0.2f} GiB total"
+  },
+  "custom/temperature": {
+    "exec": "~/.config/waybar/scripts/temperature",
+    "format": "{}",
+    "interval": 5,
+    "tooltip": false
   },
   "network": {
-    "format-wifi": "<span > 󰤨 </span>{essid} ",
-    "format-ethernet": "<span >  </span>Wired ",
-    "tooltip-format": "<span > 󰅧 </span>{bandwidthUpBytes}  <span > 󰅢 </span>{bandwidthDownBytes}",
-    "format-linked": "<span > 󱘖 </span>{ifname} (No IP) ",
-    "format-disconnected": "<span >  </span>Disconnected ",
-    "format-alt": "<span > 󰤨 </span>{signalStrength}% ",
-    "interval": 1
+    "interval": 3,
+    "format-wifi": "󰤨 {essid}",
+    "format-ethernet": "󰈀 wired",
+    "format-linked": "󰤨 {ifname}",
+    "format-disconnected": "󰤭 offline",
+    "tooltip-format": "{ifname}\n{ipaddr}/{cidr}\n{bandwidthUpBytes}  / {bandwidthDownBytes} ",
+    "tooltip-format-wifi": "{essid}\n{signalStrength}% signal\n{ipaddr}/{cidr}",
+    "on-click": "~/.local/bin/walker-menu menus:network",
+    "on-click-right": "~/.local/bin/walker-menu menus:system"
+  },
+  "bluetooth": {
+    "format": "󰂯 {status}",
+    "format-connected": "󰂱 {device_alias}",
+    "format-connected-battery": "󰂱 {device_alias} {device_battery_percentage}%",
+    "format-disabled": "󰂲 bluetooth off",
+    "format-off": "󰂲 bluetooth off",
+    "tooltip-format": "{controller_alias}\n{num_connections} connected",
+    "tooltip-format-connected": "{controller_alias}\n{num_connections} connected\n\n{device_enumerate}",
+    "tooltip-format-enumerate-connected": "{device_alias}\t{device_address}",
+    "tooltip-format-enumerate-connected-battery": "{device_alias}\t{device_address}\t{device_battery_percentage}%",
+    "on-click": "~/.local/bin/walker-menu menus:bluetooth",
+    "on-click-right": "~/.local/bin/walker-menu menus:system"
+  },
+  "pulseaudio": {
+    "format": "󰕾 {volume}%{format_source}",
+    "format-muted": "󰖁 muted{format_source}",
+    "format-source": " 󰍬 {volume}%",
+    "format-source-muted": " 󰍭",
+    "tooltip": true,
+    "tooltip-format": "Output: {volume}%\nInput: {volume}%",
+    "on-click": "~/.local/bin/walker-menu menus:audio",
+    "on-click-right": "~/.local/bin/walker-menu menus:system",
+    "on-scroll-up": "swayosd-client --output-volume raise",
+    "on-scroll-down": "swayosd-client --output-volume lower"
+  },
+  "backlight": {
+    "format": "󰃠 {percent}%",
+    "tooltip": true,
+    "tooltip-format": "Brightness: {percent}%",
+    "on-click": "~/.local/bin/walker-menu menus:display",
+    "on-scroll-up": "~/.local/bin/swayosd-brightness raise",
+    "on-scroll-down": "~/.local/bin/swayosd-brightness lower"
+  },
+  "power-profiles-daemon": {
+    "format": "{icon}",
+    "tooltip": true,
+    "tooltip-format": "Power profile: {profile}",
+    "format-icons": {
+      "default": "󰓅",
+      "performance": "󰓅",
+      "balanced": "󰾅",
+      "power-saver": "󰌪"
+    },
+    "on-click": "~/.local/bin/walker-menu menus:power"
   },
   "battery": {
     "states": {
       "warning": 30,
       "critical": 15
     },
-    "format": "<span > {icon} </span>{capacity}% ",
-    "format-charging": " 󱐋{capacity}%",
-	  "interval": 1,
+    "format": "{icon} {capacity}%",
+    "format-charging": "󱐋 {capacity}%",
+    "format-plugged": "󰁹 {capacity}%",
     "format-icons": ["󰂎", "󰁼", "󰁿", "󰂁", "󰁹"],
-    "tooltip": true
-  },
-
-
-   "power-profiles-daemon": {
-     "format": "<span>{icon}</span>",
-     "tooltip-format": "Power profile: {profile}\nDriver: {driver}",
-     "tooltip": true,
-     "format-icons": {
-       "default": "",
-       "performance": "",
-       "balanced": "",
-       "power-saver": ""
-     }
-   },
-
-
-"pulseaudio": {
-  "format": "{volume}% {icon} {format_source}",
-  "format-muted": "<span>󰖁</span> 0%",
-
-  "format-source": "{volume}% ",
-  "format-source-muted": "",
-
-  "format-icons": {
-    "headphone": "<span></span>",
-    "hands-free": "<span></span>",
-    "headset": "<span></span>",
-    "phone": "<span></span>",
-    "portable": "<span></span>",
-    "car": "<span></span>",
-    "default": [
-      "<span></span>",
-      "<span></span>",
-      "<span></span>"
-    ]
-  },
-
-  "on-click": "pactl set-sink-mute 0 toggle",
-  "on-click-right": "pavucontrol -t 3",
-  "tooltip": true,
-  "tooltip-format": "Current system volume: {volume}%"
-},
-
-  "custom/temperature": {
-    "exec": "sensors | awk '/^Package id 0:/ {print int($4)}'",
-    "format": "<span > </span>{}°C ",
-    "interval": 5,
     "tooltip": true,
-    "tooltip-format": "Current CPU temperature: {}°C"
+    "tooltip-format": "{timeTo} ({capacity}%)"
   },
-  "memory": {
-    "format": "<span >  </span>{used:0.1f}G/{total:0.1f}G ",
-    "tooltip": true,
-    "tooltip-format": "Current memory usage: {used:0.2f}G/{total:0.2f}G"
-  },
-  "cpu": {
-    "format": "<span >  </span>{usage}% ",
-    "tooltip": true
-  },
-  "clock": {
-    "interval": 1,
-    "timezone": "Asia/Chengdu",
-    "format": "<span >  </span>{:%H:%M} ",
-    "tooltip": true,
-    "tooltip-format": "{:L%Y Year %m Month %d Day, %A}"
+  "mpris": {
+    "format": "󰝚 {title} — {artist}",
+    "format-paused": "󰏤 {title} — {artist}",
+    "format-stopped": "",
+    "max-length": 38,
+    "on-click": "playerctl play-pause",
+    "on-click-right": "playerctl next",
+    "on-scroll-up": "playerctl previous",
+    "on-scroll-down": "playerctl next"
   },
   "tray": {
-    "icon-size": 13,
-    "spacing": 6
+    "icon-size": 15,
+    "spacing": 8
   },
-  "backlight": {
-    "device": "nvidia_wmi_ec_backlight",
-    "format": "<span >{icon}</span>{percent}% ",
+  "custom/notification": {
     "tooltip": true,
-    "tooltip-format": "Current screen brightness: {percent}%",
-    "format-icons": [
-      "<span > 󰃞 </span>",  // 暗 - 深灰
-      "<span > 󰃝 </span>",  // 中 - 灰
-      "<span > 󰃟 </span>",  // 亮 - 柠檬黄
-      "<span > 󰃠 </span>"   // 最亮 - 金色
-    ]
+    "format": "{icon}",
+    "format-icons": {
+      "notification": "󱅫",
+      "none": "󰂜",
+      "dnd-notification": "󰂠",
+      "dnd-none": "󰪓",
+      "inhibited-notification": "󰂛",
+      "inhibited-none": "󰪑",
+      "dnd-inhibited-notification": "󰂛",
+      "dnd-inhibited-none": "󰪑"
+    },
+    "return-type": "json",
+    "exec-if": "which swaync-client",
+    "exec": "swaync-client -swb",
+    "on-click": "swaync-client -t -sw",
+    "on-click-right": "swaync-client -d -sw",
+    "escape": true
   },
-  "bluetooth": {
-    "format": "<span >  </span>{status} ",
-    "format-connected": "<span >  </span>{device_alias} ",
-    "format-connected-battery": "<span >  </span>{device_alias}{device_battery_percentage}% ",
-    "tooltip-format": "{controller_alias}\t{controller_address}\n\n{num_connections} connected",
-    "tooltip-format-connected": "{controller_alias}\t{controller_address}\n\n{num_connections} connected\n\n{device_enumerate}",
-    "tooltip-format-enumerate-connected": "{device_alias}\t{device_address}",
-    "tooltip-format-enumerate-connected-battery": "{device_alias}\t{device_address}\t{device_battery_percentage}%",
-    "on-click": "blueman-manager"
+  "custom/power": {
+    "format": "󰐥",
+    "tooltip": true,
+    "tooltip-format": "Power menu",
+    "on-click": "~/.local/bin/walker-menu menus:power",
+    "on-click-right": "~/.local/bin/walker-menu menus:system"
   }
 }

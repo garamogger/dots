@@ -1,3 +1,45 @@
 # Repo docs, not managed dotfiles
 README.md
 LICENSE
+
+# Legacy X11/pywal setup and apps intentionally not used on the Acer
+.Xresources
+Scripts
+.config/dunst
+.config/i3
+.config/kitty
+.config/nitrogen
+.config/obs-studio
+.config/opencode
+.config/picom
+.config/polybar
+.config/rofi
+.config/wal
+.config/hypr/install_programs.sh
+
+# Old helpers; the Acer setup only deploys its own scripts
+.local/bin/autotiling
+.local/bin/chardetect
+.local/bin/diyfetch
+.local/bin/hermes
+.local/bin/hermes-acp
+.local/bin/hermes-agent
+.local/bin/latex2text
+.local/bin/latexencode
+.local/bin/latexwalker
+.local/bin/linkhandler
+.local/bin/mid3cp
+.local/bin/mid3iconv
+.local/bin/mid3v2
+.local/bin/moggsplit
+.local/bin/mutagen-inspect
+.local/bin/mutagen-pony
+.local/bin/normalizer
+.local/bin/pyfiglet
+.local/bin/pywalfox
+.local/bin/termdown
+.local/bin/websockets
+.local/bin/xborders
+.local/bin/yt-dlp
+.local/bin/yt-x
+.config/hypr/hyprpaper.conf

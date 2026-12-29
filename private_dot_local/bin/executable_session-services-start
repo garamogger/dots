@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Start the Acer's user-session services after graphical-session.target exists.
+set -u
+
+dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE >/dev/null 2>&1 || true
+
+for _ in $(seq 1 50); do
+  systemctl --user is-active --quiet graphical-session.target && break
+  sleep 0.1
+done
+
+systemctl --user start waybar.service swaync.service hypridle.service hyprpolkitagent.service >/dev/null 2>&1 || true
+sleep 0.3
+
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}"
+mkdir -p "$STATE_DIR"
+
+if ! systemctl --user is-active --quiet waybar.service && ! pgrep -x waybar >/dev/null 2>&1; then
+  setsid -f waybar >>"$STATE_DIR/waybar.log" 2>&1
+fi
+if ! systemctl --user is-active --quiet swaync.service && ! pgrep -x swaync >/dev/null 2>&1; then
+  setsid -f swaync >>"$STATE_DIR/swaync.log" 2>&1
+fi
+if ! systemctl --user is-active --quiet hypridle.service && ! pgrep -x hypridle >/dev/null 2>&1; then
+  setsid -f hypridle >>"$STATE_DIR/hypridle.log" 2>&1
+fi
+if ! systemctl --user is-active --quiet hyprpolkitagent.service && ! pgrep -x hyprpolkitagent >/dev/null 2>&1; then
+  [ -x /usr/lib/hyprpolkitagent/hyprpolkitagent ] && setsid -f /usr/lib/hyprpolkitagent/hyprpolkitagent >>"$STATE_DIR/hyprpolkitagent.log" 2>&1
+fi
+if ! curl -fsS --max-time 0.4 http://127.0.0.1:8787/surfingkeys.js >/dev/null 2>&1; then
+  [ -x "$HOME/.local/bin/surfingkeys-http" ] && setsid -f "$HOME/.local/bin/surfingkeys-http" >>"$STATE_DIR/surfingkeys-http.log" 2>&1
+fi
+if ! pgrep -f '[c]onnection-osd' >/dev/null 2>&1; then
+  [ -x "$HOME/.local/bin/connection-osd" ] && setsid -f "$HOME/.local/bin/connection-osd" >>"$STATE_DIR/connection-osd.log" 2>&1
+fi

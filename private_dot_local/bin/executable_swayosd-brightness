@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# SwayOSD brightness helper; prefers the real i915 panel backlight on this Acer.
+set -u
+args=()
+if [ -d /sys/class/backlight/intel_backlight ]; then
+  args=(--device intel_backlight)
+fi
+if [ -x "$HOME/.local/bin/swayosd-client" ]; then
+  exec "$HOME/.local/bin/swayosd-client" "${args[@]}" --brightness "$@"
+fi
+exec swayosd-client "${args[@]}" --brightness "$@"

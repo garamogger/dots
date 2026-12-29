@@ -1,0 +1,34 @@
+[config]
+version_check = false
+fallback_color = "#cba6f7"
+prefer = "closest-to-fallback"
+caching = false
+contrast = 0.5
+
+[templates.gtk_colors]
+input_path = "templates/colors.css"
+output_path = "../../.cache/matugen/colors.css"
+
+[templates.swaync_vars]
+input_path = "templates/swaync_vars.css"
+output_path = "../../.cache/matugen/swaync-vars.css"
+
+[templates.hyprland_colors]
+input_path = "templates/hyprland_colors.lua"
+output_path = "../../.cache/matugen/hyprland_colors.lua"
+
+[templates.hyprlock_colors]
+input_path = "templates/hyprlock_colors.conf"
+output_path = "../../.cache/matugen/hyprlock-colors.conf"
+
+[templates.ghostty]
+input_path = "templates/ghostty.conf"
+output_path = "../../.cache/matugen/ghostty.conf"
+
+[templates.nvim_accents]
+input_path = "templates/nvim_colors.lua"
+output_path = "../nvim/lua/matugen_colors.lua"
+
+[templates.surfingkeys_theme]
+input_path = "templates/surfingkeys.js"
+output_path = "../../.cache/matugen/surfingkeys-theme.js"

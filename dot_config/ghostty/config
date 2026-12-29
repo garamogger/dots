@@ -1,0 +1,23 @@
+# Ghostty — Acer primary terminal
+theme = "Catppuccin Mocha"
+config-file = ?../../.cache/matugen/ghostty.conf
+env = GTK_IM_MODULE=simple
+
+font-family = "JetBrainsMono Nerd Font"
+font-size = 10
+font-thicken = false
+
+background-opacity = 0.78
+background-blur = false
+gtk-single-instance = false
+window-padding-x = 8
+window-padding-y = 6
+window-padding-balance = true
+window-decoration = true
+window-inherit-working-directory = true
+confirm-close-surface = false
+copy-on-select = clipboard
+mouse-hide-while-typing = true
+
+shell-integration = zsh
+term = xterm-ghostty

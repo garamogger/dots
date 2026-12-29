@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Start Walker's persistent GApplication service for instant opening.
+set -u
+
+SOCK="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/walker/walker.sock"
+if [ -S "$SOCK" ] && pgrep -f '^walker --gapplication-service$' >/dev/null 2>&1; then
+  exit 0
+fi
+
+if ! command -v walker >/dev/null 2>&1; then
+  exit 0
+fi
+
+LOG_DIR="${XDG_STATE_HOME:-$HOME/.local/state}"
+mkdir -p "$LOG_DIR"
+exec walker --gapplication-service >>"$LOG_DIR/walker.log" 2>&1

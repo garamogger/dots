@@ -1,0 +1,48 @@
+name = "system"
+name_pretty = "System Control"
+description = "Audio, network, Bluetooth, power, display, notifications"
+icon = "preferences-system"
+fixed_order = true
+keywords = ["control", "settings", "menu"]
+
+[[entries]]
+text = "Audio"
+subtext = "Output and input devices, volume and mute"
+icon = "audio-volume-high"
+submenu = "audio"
+
+[[entries]]
+text = "Network"
+subtext = "Wi-Fi status, networks and connection details"
+icon = "network-wireless"
+submenu = "network"
+
+[[entries]]
+text = "Bluetooth"
+subtext = "Adapter power, paired devices and pairing"
+icon = "bluetooth"
+submenu = "bluetooth"
+
+[[entries]]
+text = "Power"
+subtext = "Profile, lock, suspend, hibernate, reboot, shutdown"
+icon = "system-shutdown"
+submenu = "power"
+
+[[entries]]
+text = "Display"
+subtext = "Backlight brightness"
+icon = "display-brightness"
+submenu = "display"
+
+[[entries]]
+text = "Displays"
+subtext = "Monitor modes, scale, position, rotation and mirroring"
+icon = "video-display"
+submenu = "displays"
+
+[[entries]]
+text = "Notifications"
+subtext = "Do Not Disturb, notification center, clear history"
+icon = "preferences-system-notifications"
+submenu = "notifications"
